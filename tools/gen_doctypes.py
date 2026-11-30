@@ -18,7 +18,7 @@ import tarfile
 MODULE = "Service Desk"
 APP = "sibbc_servicedesk"
 CREATED = "2026-11-30 12:00:00.000000"
-MODIFIED = "2026-11-30 12:00:00.000000"
+MODIFIED = "2026-12-01 09:00:00.000000"
 
 # ---------------------------------------------------------------- roles / permissions
 SM, ADMIN, MGMT, HEAD, COORD, AGENT, APPROVER, FINANCE = (
@@ -334,6 +334,53 @@ SPECS.append(doctype("Helpdesk Service Desk Settings", [
 	f("target_reopen_percent", "Percent", "Reopened Tickets Below", default="5"),
 	f("target_satisfaction", "Float", "Requester Satisfaction Target (out of 5)", default="4.5"),
 ], issingle=True, perms=single_perms()))
+
+
+def log_perms(*writers):
+	"""System-written audit records: staff read, nobody edits; only System Manager deletes."""
+	perms = [perm(SM, write=False, delete=True)]
+	perms += [perm(r) for r in (ADMIN, MGMT, HEAD, COORD, AGENT) if r not in writers]
+	perms += [perm(r, write=True, create=True) for r in writers]
+	return perms
+
+
+# ---- Ticket reopen history (Phase 2)
+SPECS.append(doctype("Helpdesk Ticket Reopen Log", [
+	f("ticket", "Link", "Ticket", "HD Ticket", reqd=True, in_list_view=True, in_standard_filter=True, search_index=True, read_only=True),
+	f("reopen_number", "Int", "Reopen #", in_list_view=True, read_only=True),
+	f("source", "Select", "Source", "Agent\nRequester Reply\nAPI", in_list_view=True, in_standard_filter=True, read_only=True),
+	cb(),
+	f("reopened_on", "Datetime", "Reopened On", reqd=True, in_list_view=True, read_only=True, search_index=True),
+	f("reopened_by", "Data", "Reopened By", read_only=True),
+	sb("Reason"),
+	f("reason", "Small Text", "Reason", reqd=True, read_only=True),
+	sb("Before Reopening"),
+	f("previous_status", "Data", "Previous Status", read_only=True),
+	f("previous_resolved_on", "Datetime", "Previously Resolved On", read_only=True),
+	cb(),
+	f("previous_closed_on", "Datetime", "Previously Closed On", read_only=True),
+	f("previous_resolution_minutes", "Float", "Previous Resolution (working min)", read_only=True, precision="2"),
+], autoname="format:REOPEN-{YYYY}-{#####}", perms=log_perms(), sort_field="reopened_on", title_field="ticket"))
+
+# ---- Authorised closure exception (Phase 2)
+SPECS.append(doctype("Helpdesk Closure Exception", [
+	f("ticket", "Link", "Ticket", "HD Ticket", reqd=True, in_list_view=True, in_standard_filter=True, search_index=True, set_only_once=True),
+	f("status", "Select", "Status", "Pending\nApproved\nRejected\nCancelled", default="Pending", reqd=True, in_list_view=True, in_standard_filter=True, read_only=True),
+	cb(),
+	f("service_department", "Link", "Service Department", "Helpdesk Department", fetch_from="ticket.sd_service_department", read_only=True, in_standard_filter=True),
+	f("requested_by", "Link", "Requested By", "User", read_only=True),
+	f("requested_on", "Datetime", "Requested On", read_only=True),
+	sb("Justification"),
+	f("reason", "Small Text", "Reason", reqd=True, set_only_once=True),
+	f("open_items", "Code", "Open Items When Requested", options="JSON", read_only=True),
+	sb("Decision"),
+	f("decided_by", "Link", "Decided By", "User", read_only=True),
+	f("decided_on", "Datetime", "Decided On", read_only=True),
+	cb(),
+	f("decision_remarks", "Small Text", "Decision Remarks"),
+], autoname="format:CLX-{YYYY}-{#####}", perms=[
+	perm(SM, 1, 1, 1), perm(ADMIN, 1, 1), perm(HEAD, 1, 1), perm(COORD, 1, 1), perm(AGENT, 1, 1), perm(MGMT),
+], sort_field="modified", title_field="ticket"))
 
 
 # ---------------------------------------------------------------- emit

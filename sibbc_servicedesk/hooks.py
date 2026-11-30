@@ -17,5 +17,14 @@ after_install = "sibbc_servicedesk.setup.install.after_install"
 before_migrate = "sibbc_servicedesk.setup.install.before_migrate"
 after_migrate = "sibbc_servicedesk.setup.install.after_migrate"
 
-# Later phases add: doc_events (HD Ticket, Communication), scheduler_events,
+doc_events = {
+	"HD Ticket": {
+		"before_insert": "sibbc_servicedesk.services.ticket.before_insert",
+		"after_insert": "sibbc_servicedesk.services.ticket.after_insert",
+		"validate": "sibbc_servicedesk.services.ticket.validate",
+		"on_update": "sibbc_servicedesk.services.ticket.on_update",
+	},
+}
+
+# Later phases add: Communication hook, scheduler_events,
 # permission_query_conditions / has_permission, and HD Form Scripts.

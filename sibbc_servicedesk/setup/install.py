@@ -65,6 +65,10 @@ def before_migrate():
 
 def after_install():
 	seed()
+	# Patches are marked done on install without running, so apply one-time settings here.
+	from sibbc_servicedesk.setup.ticket_setup import configure_helpdesk_settings
+
+	configure_helpdesk_settings()
 
 
 def after_migrate():
@@ -88,7 +92,18 @@ def seed():
 	ensure_sla_rules()
 	ensure_settings()
 	ensure_categories()
+	ensure_ticket_integration()
 	frappe.db.commit()
+
+
+def ensure_ticket_integration():
+	from sibbc_servicedesk.services.hd_sla_sync import sync_safely
+	from sibbc_servicedesk.setup import ticket_setup
+
+	ticket_setup.ensure_ticket_fields()
+	ticket_setup.ensure_ticket_statuses()
+	ticket_setup.ensure_template_fields()
+	sync_safely()
 
 
 def ensure_system_time_zone():

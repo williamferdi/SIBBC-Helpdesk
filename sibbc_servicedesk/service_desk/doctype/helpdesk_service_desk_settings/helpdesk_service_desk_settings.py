@@ -16,3 +16,7 @@ class HelpdeskServiceDeskSettings(Document):
 
 	def on_update(self):
 		clear_calendar_cache()
+		if self.has_value_changed("default_calendar"):
+			from sibbc_servicedesk.services.hd_sla_sync import sync_safely
+
+			sync_safely()

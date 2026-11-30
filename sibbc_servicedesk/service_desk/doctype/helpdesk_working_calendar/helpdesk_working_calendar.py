@@ -61,6 +61,11 @@ class HelpdeskWorkingCalendar(Document):
 				0,
 			)
 		clear_calendar_cache()
+		from sibbc_servicedesk.engine.calendar_loader import default_calendar_name
+		from sibbc_servicedesk.services.hd_sla_sync import sync_safely
+
+		if default_calendar_name() == self.name:
+			sync_safely()
 
 	def on_trash(self):
 		clear_calendar_cache()

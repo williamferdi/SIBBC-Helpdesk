@@ -26,14 +26,33 @@ class HelpdeskSLARule(Document):
 		if not 0 < (self.warning_percent or 0) <= 100:
 			frappe.throw(_("Warn At must be between 1 and 100 percent"))
 
+	def on_update(self):
+		self._sync_helpdesk()
+
+	def on_trash(self):
+		self._sync_helpdesk(after_commit=True)  # the row is only gone once committed
+
+	def _sync_helpdesk(self, after_commit: bool = False):
+		if self.priority and not self.service_department and not self.category:
+			from sibbc_servicedesk.services.hd_sla_sync import sync_safely
+
+			if after_commit:
+				frappe.db.after_commit.add(sync_safely)
+			else:
+				sync_safely()
+
 	@property
 	def specificity(self) -> int:
 		"""Higher wins: category (4) > department (2) > priority (1)."""
 		return (4 if self.category else 0) + (2 if self.service_department else 0) + (1 if self.priority else 0)
 
 
-def find_rule(priority: str | None, service_department: str | None, category: str | None) -> str | None:
-	"""Name of the most specific enabled rule matching the ticket, else the settings fallback."""
+def find_rule(priority: str | None, service_department: str | None, category=None) -> str | None:
+	"""Name of the most specific enabled rule matching the ticket, else the settings fallback.
+
+	``category`` may be one name or a list (subcategory and its parent both match).
+	"""
+	categories = set(category if isinstance(category, (list, tuple, set)) else [category] if category else [])
 	rules = frappe.get_all(
 		"Helpdesk SLA Rule",
 		filters={"enabled": 1},
@@ -45,7 +64,7 @@ def find_rule(priority: str | None, service_department: str | None, category: st
 			continue
 		if r.service_department and r.service_department != service_department:
 			continue
-		if r.category and r.category != category:
+		if r.category and r.category not in categories:
 			continue
 		score = (4 if r.category else 0) + (2 if r.service_department else 0) + (1 if r.priority else 0)
 		if score > best_score:
