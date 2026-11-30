@@ -28,6 +28,10 @@ Several working-hour examples in the specification (§3, §6.2, §7.3, §19) do 
 own 09:00–17:00 calendar (e.g. Mon 16:00 → Tue 11:00 is 3 h, not 4 h; Mon 10:00 → Tue 15:00
 is 13 h, not 12 h). The engine follows the calendar; the tests document each discrepancy.
 
+**Decision (2026-11-30, project owner):** follow the configured calendar. The spec's example
+figures are treated as arithmetic errors; acceptance tests use the calendar-correct values
+(3 h, 3 h, 13 h, 5 h; approval delay 9 h for a 4 h SLA).
+
 ## Deploy (from the development machine)
 
 ```bash
