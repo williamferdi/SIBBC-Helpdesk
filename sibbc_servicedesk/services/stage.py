@@ -567,7 +567,8 @@ def confirm_completion(ticket: str, rating: int | None = None, comment: str | No
 		doc.feedback_rating = rating / 5.0  # Helpdesk stores ratings as 0-1
 		if comment:
 			doc.feedback_extra = comment
-	elif is_requester and frappe.db.get_single_value("HD Settings", "is_feedback_mandatory"):
+	elif is_requester and doc.has_agent_replied and frappe.db.get_single_value("HD Settings", "is_feedback_mandatory"):
+		# same condition as Helpdesk's own feedback rule, with a clearer message
 		frappe.throw(_("Please rate the service from 1 to 5 when confirming"))
 	now = now_datetime()
 	doc.sd_confirmed_on = now
