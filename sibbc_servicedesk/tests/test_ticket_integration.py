@@ -180,6 +180,19 @@ class TestTicketIntegration(FrappeTestCase):
 			t.save(ignore_permissions=True)
 			self.assertEqual(t.status_category, "Resolved")
 
+	def test_empty_team_rule_disabled_and_reenabled(self):
+		rule_name = frappe.db.get_value("HD Team", "Civil", "assignment_rule")
+		self.assertTrue(rule_name)
+		self.assertEqual(frappe.db.get_value("Assignment Rule", rule_name, "disabled"), 1)
+		team = frappe.get_doc("HD Team", "Civil")
+		team.append("users", {"user": "Administrator"})
+		team.save(ignore_permissions=True)
+		self.assertEqual(frappe.db.get_value("Assignment Rule", rule_name, "disabled"), 0)
+		team.users = []
+		team.flags.ignore_mandatory = True
+		team.save(ignore_permissions=True)
+		self.assertEqual(frappe.db.get_value("Assignment Rule", rule_name, "disabled"), 1)
+
 	def test_portal_categories(self):
 		options = api.portal_service_categories()
 		values = {o["value"] for o in options}

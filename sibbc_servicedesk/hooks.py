@@ -24,6 +24,9 @@ doc_events = {
 		"validate": "sibbc_servicedesk.services.ticket.validate",
 		"on_update": "sibbc_servicedesk.services.ticket.on_update",
 	},
+	"Assignment Rule": {
+		"validate": "sibbc_servicedesk.services.assignment.validate_assignment_rule",
+	},
 }
 
 # Later phases add: Communication hook, scheduler_events,

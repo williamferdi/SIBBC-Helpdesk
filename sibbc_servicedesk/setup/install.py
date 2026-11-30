@@ -93,6 +93,9 @@ def seed():
 	ensure_settings()
 	ensure_categories()
 	ensure_ticket_integration()
+	from sibbc_servicedesk.services.assignment import disable_empty_ticket_rules
+
+	disable_empty_ticket_rules()
 	frappe.db.commit()
 
 
