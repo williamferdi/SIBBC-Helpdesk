@@ -180,7 +180,7 @@ def resolution_metrics(doc, before) -> dict:
 		updates.update(
 			sd_resolved_on=None,
 			sd_closed_on=None,
-			sd_resolution_minutes=None,
+			sd_resolution_minutes=0,  # Float columns are NOT NULL in Frappe
 			sd_resolution_sla=None,
 			sd_operational_stage="In Progress",
 			sd_reopen_reason=None,
