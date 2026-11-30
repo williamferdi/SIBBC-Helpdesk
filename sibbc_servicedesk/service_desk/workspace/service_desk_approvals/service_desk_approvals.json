@@ -1,0 +1,176 @@
+{
+ "charts": [
+  {
+   "chart_name": "SD Approval Aging",
+   "label": "Approval Aging"
+  }
+ ],
+ "content": "[{\"id\": \"h3\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Service Desk - Approvals</b></span>\", \"col\": 12}}, {\"id\": \"n30\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD My Pending Approvals\", \"col\": 3}}, {\"id\": \"n31\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD My Overdue Approvals\", \"col\": 3}}, {\"id\": \"n32\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Pending Approvals\", \"col\": 3}}, {\"id\": \"n33\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Overdue Approvals\", \"col\": 3}}, {\"id\": \"n34\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Avg Approval Wait Hours\", \"col\": 3}}, {\"id\": \"c30\", \"type\": \"chart\", \"data\": {\"chart_name\": \"SD Approval Aging\", \"col\": 6}}, {\"id\": \"k30\", \"type\": \"card\", \"data\": {\"card_name\": \"Approval Reports\", \"col\": 4}}, {\"id\": \"k31\", \"type\": \"card\", \"data\": {\"card_name\": \"Records\", \"col\": 4}}]",
+ "creation": "2026-12-01 18:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "approval",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Service Desk Approvals",
+ "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Approval Reports",
+   "link_count": 7,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Pending Approval Register",
+   "link_count": 0,
+   "link_to": "Pending Approval Register",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Approver-wise Delay Report",
+   "link_count": 0,
+   "link_to": "Approver-wise Delay Report",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Department-wise Approval Delay",
+   "link_count": 0,
+   "link_to": "Department-wise Approval Delay",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Approval Level Analysis",
+   "link_count": 0,
+   "link_to": "Approval Level Analysis",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Approval SLA Compliance",
+   "link_count": 0,
+   "link_to": "Approval SLA Compliance",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Approval Aging",
+   "link_count": 0,
+   "link_to": "Approval Aging",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Rejected and Returned Approval Report",
+   "link_count": 0,
+   "link_to": "Rejected and Returned Approval Report",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Records",
+   "link_count": 1,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Approvals",
+   "link_count": 0,
+   "link_to": "Helpdesk Approval Log",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-12-01 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Service Desk",
+ "name": "Service Desk Approvals",
+ "number_cards": [
+  {
+   "label": "My Pending Approvals",
+   "number_card_name": "SD My Pending Approvals"
+  },
+  {
+   "label": "My Overdue Approvals",
+   "number_card_name": "SD My Overdue Approvals"
+  },
+  {
+   "label": "Pending Approvals",
+   "number_card_name": "SD Pending Approvals"
+  },
+  {
+   "label": "Overdue Approvals",
+   "number_card_name": "SD Overdue Approvals"
+  },
+  {
+   "label": "Avg Approval Waiting (h, 90 d)",
+   "number_card_name": "SD Avg Approval Wait Hours"
+  }
+ ],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Helpdesk Administrator"
+  },
+  {
+   "role": "Management Viewer"
+  },
+  {
+   "role": "Department Head"
+  },
+  {
+   "role": "Department Coordinator"
+  },
+  {
+   "role": "Agent"
+  },
+  {
+   "role": "Approver"
+  },
+  {
+   "role": "Helpdesk Finance"
+  }
+ ],
+ "sequence_id": 53,
+ "shortcuts": [],
+ "title": "Service Desk Approvals"
+}

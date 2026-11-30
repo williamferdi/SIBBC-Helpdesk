@@ -1,0 +1,340 @@
+{
+ "charts": [
+  {
+   "chart_name": "SD Transfer Acceptance",
+   "label": "Transfer Acceptance"
+  },
+  {
+   "chart_name": "SD Clarification Aging",
+   "label": "Clarification Aging"
+  }
+ ],
+ "content": "[{\"id\": \"h2\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Service Desk - Operational Dashboard</b></span>\", \"col\": 12}}, {\"id\": \"n20\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD New Today\", \"col\": 3}}, {\"id\": \"n21\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Unassigned\", \"col\": 3}}, {\"id\": \"n22\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Due Today\", \"col\": 3}}, {\"id\": \"n23\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Overdue Tickets\", \"col\": 3}}, {\"id\": \"n24\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Pending Approvals\", \"col\": 3}}, {\"id\": \"n25\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Approvals Due\", \"col\": 3}}, {\"id\": \"n26\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Activities In Progress\", \"col\": 3}}, {\"id\": \"n27\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD No Recent Update\", \"col\": 3}}, {\"id\": \"n28\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Pending Transfers\", \"col\": 3}}, {\"id\": \"n29\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Pending Clarifications\", \"col\": 3}}, {\"id\": \"n210\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Waiting Materials\", \"col\": 3}}, {\"id\": \"n211\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Awaiting Confirmation\", \"col\": 3}}, {\"id\": \"c20\", \"type\": \"chart\", \"data\": {\"chart_name\": \"SD Transfer Acceptance\", \"col\": 6}}, {\"id\": \"c21\", \"type\": \"chart\", \"data\": {\"chart_name\": \"SD Clarification Aging\", \"col\": 6}}, {\"id\": \"k20\", \"type\": \"card\", \"data\": {\"card_name\": \"Today's Work\", \"col\": 4}}, {\"id\": \"k21\", \"type\": \"card\", \"data\": {\"card_name\": \"Departments\", \"col\": 4}}, {\"id\": \"k22\", \"type\": \"card\", \"data\": {\"card_name\": \"Records\", \"col\": 4}}]",
+ "creation": "2026-12-01 18:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "list",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Service Desk Operations",
+ "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Today's Work",
+   "link_count": 7,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Open and Pending Ticket Report",
+   "link_count": 0,
+   "link_to": "Open and Pending Ticket Report",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Overdue Ticket Report",
+   "link_count": 0,
+   "link_to": "Overdue Ticket Report",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Pending Transfer Report",
+   "link_count": 0,
+   "link_to": "Pending Transfer Report",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Pending Approval Register",
+   "link_count": 0,
+   "link_to": "Pending Approval Register",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Requester Clarification Pending Register",
+   "link_count": 0,
+   "link_to": "Requester Clarification Pending Register",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Department Workflow Stage Register",
+   "link_count": 0,
+   "link_to": "Department Workflow Stage Register",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Ticket Activity Log",
+   "link_count": 0,
+   "link_to": "Ticket Activity Log",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Departments",
+   "link_count": 5,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Department-wise Ticket Summary",
+   "link_count": 0,
+   "link_to": "Department-wise Ticket Summary",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Department Acceptance Delay Report",
+   "link_count": 0,
+   "link_to": "Department Acceptance Delay Report",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Department Queue Waiting Report",
+   "link_count": 0,
+   "link_to": "Department Queue Waiting Report",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Department Execution Time Report",
+   "link_count": 0,
+   "link_to": "Department Execution Time Report",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Working-Hour Ticket Aging",
+   "link_count": 0,
+   "link_to": "Working-Hour Ticket Aging",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Records",
+   "link_count": 9,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Workflow Stages",
+   "link_count": 0,
+   "link_to": "Helpdesk Department Workflow Stage",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Handovers",
+   "link_count": 0,
+   "link_to": "Helpdesk Department Handover Log",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Activities",
+   "link_count": 0,
+   "link_to": "Helpdesk Activity Log",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Approvals",
+   "link_count": 0,
+   "link_to": "Helpdesk Approval Log",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Clarifications",
+   "link_count": 0,
+   "link_to": "Helpdesk Clarification Log",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Delay Log",
+   "link_count": 0,
+   "link_to": "Helpdesk Delay Log",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Escalation Log",
+   "link_count": 0,
+   "link_to": "Helpdesk Escalation Log",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Reopen Log",
+   "link_count": 0,
+   "link_to": "Helpdesk Ticket Reopen Log",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Closure Exceptions",
+   "link_count": 0,
+   "link_to": "Helpdesk Closure Exception",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-12-01 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Service Desk",
+ "name": "Service Desk Operations",
+ "number_cards": [
+  {
+   "label": "New Tickets Today",
+   "number_card_name": "SD New Today"
+  },
+  {
+   "label": "Unassigned Tickets",
+   "number_card_name": "SD Unassigned"
+  },
+  {
+   "label": "Tickets Due Today",
+   "number_card_name": "SD Due Today"
+  },
+  {
+   "label": "Overdue Tickets",
+   "number_card_name": "SD Overdue Tickets"
+  },
+  {
+   "label": "Pending Approvals",
+   "number_card_name": "SD Pending Approvals"
+  },
+  {
+   "label": "Approvals Due (today or earlier)",
+   "number_card_name": "SD Approvals Due"
+  },
+  {
+   "label": "Activities In Progress",
+   "number_card_name": "SD Activities In Progress"
+  },
+  {
+   "label": "No Recent Update",
+   "number_card_name": "SD No Recent Update"
+  },
+  {
+   "label": "Pending Department Transfers",
+   "number_card_name": "SD Pending Transfers"
+  },
+  {
+   "label": "Pending Requester Clarifications",
+   "number_card_name": "SD Pending Clarifications"
+  },
+  {
+   "label": "Waiting For Vendor / Materials",
+   "number_card_name": "SD Waiting Materials"
+  },
+  {
+   "label": "Awaiting Requester Confirmation",
+   "number_card_name": "SD Awaiting Confirmation"
+  }
+ ],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Helpdesk Administrator"
+  },
+  {
+   "role": "Management Viewer"
+  },
+  {
+   "role": "Department Head"
+  },
+  {
+   "role": "Department Coordinator"
+  },
+  {
+   "role": "Agent"
+  }
+ ],
+ "sequence_id": 52,
+ "shortcuts": [],
+ "title": "Service Desk Operations"
+}
