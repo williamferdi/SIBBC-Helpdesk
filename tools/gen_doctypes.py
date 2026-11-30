@@ -18,7 +18,7 @@ import tarfile
 MODULE = "Service Desk"
 APP = "sibbc_servicedesk"
 CREATED = "2026-11-30 12:00:00.000000"
-MODIFIED = "2026-12-01 12:00:00.000000"
+MODIFIED = "2026-12-01 15:00:00.000000"
 
 # ---------------------------------------------------------------- roles / permissions
 SM, ADMIN, MGMT, HEAD, COORD, AGENT, APPROVER, FINANCE = (
@@ -320,7 +320,9 @@ SPECS.append(doctype("Helpdesk Service Desk Settings", [
 	cb(),
 	f("pause_sla_on_clarification", "Check", "Pause Department SLA While Waiting For Requester", default="1"),
 	f("pause_sla_on_approval", "Check", "Pause Department SLA While Waiting For Approval", default="1"),
-	f("pause_sla_on_vendor", "Check", "Pause Department SLA While Waiting For Vendor / Material", default="0"),
+	f("pause_sla_on_vendor", "Check", "Pause Department SLA While Waiting For Vendor / Material", default="1",
+	  description="Paused time is excluded from department execution and ticket resolution time but is "
+	              "always recorded (Timer Events, Delay Logs). Manual / internal holds are never excluded."),
 	sb("Reminders & Alerts"),
 	f("reminder_before_due_hours", "Float", "Reminder Before Due (working hours)", default="1"),
 	f("no_update_alert_hours", "Float", "Flag Tickets With No Update After (working hours)", default="16"),
@@ -564,6 +566,144 @@ SPECS.append(doctype("Helpdesk Timer Event", [
 	ro("reference_doctype", "Link", "Source Type", "DocType"),
 	ro("reference_name", "Dynamic Link", "Source", "reference_doctype"),
 ], autoname="format:TE-{YYYY}-{######}", perms=log_perms(), sort_field="event_on", sort_order="ASC"))
+
+
+# ================================================================ Phase 4: approvals, clarifications, escalation
+FOLLOW_UP = [
+	sb("Reminders & Escalation", collapsible=True),
+	ro("reminder_count", "Int", "Reminders Sent"),
+	ro("last_reminder_on", "Datetime", "Last Reminder"),
+	cb(),
+	ro("escalation_level", "Int", "Escalation Level"),
+	ro("last_escalated_on", "Datetime", "Last Escalated"),
+]
+
+# ---- Approval log (spec §6): one record per request and level; never overwritten
+SPECS.append(doctype("Helpdesk Approval Log", [
+	f("ticket", "Link", "Ticket", "HD Ticket", reqd=True, in_list_view=True, in_standard_filter=True, search_index=True, set_only_once=True),
+	ro("stage", "Link", "Workflow Stage", "Helpdesk Department Workflow Stage", search_index=True),
+	f("approval_reference", "Data", "Approval Reference", description="External reference (PO, note sheet, file no.)"),
+	cb(),
+	ro("status", "Select", "Status", "Pending\nApproved\nRejected\nReturned for Clarification\nCancelled", default="Pending",
+	   in_list_view=True, in_standard_filter=True, search_index=True),
+	f("approval_type", "Select", "Approval Type", "Financial\nPurchase\nTechnical\nAdministrative\nManagement", reqd=True,
+	  in_list_view=True, in_standard_filter=True, set_only_once=True),
+	f("approval_level", "Int", "Approval Level", default="1", in_standard_filter=True, set_only_once=True),
+	sb("Parties"),
+	f("requesting_department", "Link", "Requesting Department", "Helpdesk Department", in_standard_filter=True, set_only_once=True),
+	ro("requesting_employee", "Link", "Requesting Employee", "User"),
+	cb(),
+	f("approver", "Link", "Approver", "User", reqd=True, in_list_view=True, in_standard_filter=True, search_index=True, set_only_once=True),
+	f("approver_department", "Link", "Approver Department", "Helpdesk Department", in_standard_filter=True, set_only_once=True),
+	sb("Request"),
+	f("request_details", "Small Text", "What Needs Approval", reqd=True, set_only_once=True),
+	f("amount", "Currency", "Amount", permlevel=1, set_only_once=True),
+	f("supporting_document", "Attach", "Supporting Document"),
+	sb("Timing (working hours)"),
+	ro("requested_on", "Datetime", "Requested On", search_index=True),
+	ro("due_on", "Datetime", "Due On", search_index=True),
+	ro("decided_on", "Datetime", "Decision On"),
+	cb(),
+	ro("sla_target_hours", "Float", "Approval SLA Target (h)"),
+	mins("pending_minutes", "Working Minutes Pending / Taken", in_list_view=True),
+	mins("delay_minutes", "Approval Delay (beyond SLA)"),
+	ro("sla_state", "Select", "SLA", SLA_STATE, in_standard_filter=True),
+	sb("Decision"),
+	f("approver_remarks", "Small Text", "Approver Remarks"),
+	f("delay_reason", "Small Text", "Delay Reason"),
+	sb("Resubmission History"),
+	ro("previous_approval", "Link", "Resubmission Of", "Helpdesk Approval Log"),
+	ro("resubmission_count", "Int", "Resubmission #"),
+	ro("cancel_reason", "Small Text", "Cancellation Reason"),
+	*FOLLOW_UP,
+], autoname="format:APR-{YYYY}-{#####}", perms=[
+	perm(SM, 1, 1, 1), perm(ADMIN, 1, 1), perm(HEAD, 1, 1), perm(COORD, 1, 1), perm(AGENT, 1, 1), perm(APPROVER, 1),
+	perm(MGMT), perm(FINANCE, 1),
+	perm(SM, 1, permlevel=1), perm(ADMIN, 1, permlevel=1), perm(FINANCE, 1, permlevel=1), perm(APPROVER, permlevel=1),
+], sort_field="creation", title_field="request_details"))
+
+# ---- Requester clarification log (spec §7)
+SPECS.append(doctype("Helpdesk Clarification Log", [
+	f("ticket", "Link", "Ticket", "HD Ticket", reqd=True, in_list_view=True, in_standard_filter=True, search_index=True, set_only_once=True),
+	ro("stage", "Link", "Workflow Stage", "Helpdesk Department Workflow Stage", search_index=True),
+	ro("department", "Link", "Department", "Helpdesk Department", in_standard_filter=True, search_index=True),
+	cb(),
+	ro("status", "Select", "Status", "Pending\nResponded\nCancelled", default="Pending", in_list_view=True, in_standard_filter=True, search_index=True),
+	f("clarification_category", "Select", "Clarification Category",
+	  "Missing information\nSpecification / design details\nSupporting document\nLocation / access\nBudget / payment details\nConfirmation of requirement\nOther",
+	  reqd=True, in_list_view=True, in_standard_filter=True, set_only_once=True),
+	sb("Request"),
+	ro("requested_by", "Link", "Requested By", "User", in_standard_filter=True, search_index=True),
+	f("requested_from", "Data", "Requested From", options="Email", description="Defaults to the ticket's requester.", set_only_once=True),
+	ro("requested_on", "Datetime", "Requested On", search_index=True),
+	f("description", "Text", "Clarification Needed", reqd=True, set_only_once=True),
+	sb("Response"),
+	ro("response_on", "Datetime", "Response On"),
+	ro("response", "Text", "Requester Response"),
+	ro("response_communication", "Link", "Response Message", "Communication"),
+	f("response_attachment", "Attach", "Supporting Attachment"),
+	sb("Timing (working hours)"),
+	ro("due_on", "Datetime", "Response Due", search_index=True),
+	ro("sla_target_hours", "Float", "Response SLA (h)"),
+	cb(),
+	mins("response_minutes", "Working Minutes To Respond / Pending Age", in_list_view=True),
+	ro("sla_state", "Select", "Response SLA", SLA_STATE, in_standard_filter=True),
+	f("delay_reason", "Small Text", "Delay Reason"),
+	ro("cancel_reason", "Small Text", "Cancellation Reason"),
+	*FOLLOW_UP,
+], autoname="format:CLR-{YYYY}-{#####}", perms=[
+	perm(SM, 1, 1, 1), perm(ADMIN, 1, 1), perm(HEAD, 1, 1), perm(COORD, 1, 1), perm(AGENT, 1, 1), perm(MGMT),
+], sort_field="creation", title_field="description"))
+
+ESCALATION_TRIGGERS = (
+	"Transfer Not Accepted\nAccepted Not Started\nExcessive Queue Waiting\nProcessing SLA Breach\n"
+	"Activity Over Estimate\nHandover Overdue\nApproval Due Soon\nApproval Overdue\nClarification Due Soon\n"
+	"Clarification Overdue\nRepeated Returns\nResolution Due Soon\nResolution Overdue\nNo Recent Update"
+)
+
+# ---- Configurable escalation rules (spec §5.4, §6.3, §7.5, §11)
+SPECS.append(doctype("Helpdesk Escalation Rule", [
+	f("rule_name", "Data", "Rule Name", reqd=True, unique=True, in_list_view=True),
+	f("enabled", "Check", "Enabled", default="1", in_list_view=True),
+	f("trigger", "Select", "Trigger", ESCALATION_TRIGGERS, reqd=True, in_list_view=True, in_standard_filter=True),
+	cb(),
+	f("offset_hours", "Float", "Offset (working hours)", default="0",
+	  description="'Due Soon': hours before the due time. Other triggers: hours after the target / due time "
+	              "(Accepted Not Started: after acceptance; No Recent Update: since last change; Handover Overdue: after completion)."),
+	f("repeat_every_hours", "Float", "Repeat Every (working hours)", default="0", description="0 = notify once."),
+	f("escalation_level", "Select", "Escalation Level", "0\n1\n2\n3", default="1",
+	  description="0 = reminder only. Raises the record's escalation level."),
+	sb("Applies To", description="Empty = any."),
+	f("department", "Link", "Department", "Helpdesk Department"),
+	cb(),
+	f("priority", "Link", "Ticket Priority", "HD Ticket Priority"),
+	sb("Notify"),
+	f("notify_assignee", "Check", "Assigned Employee"),
+	f("notify_coordinator", "Check", "Department Coordinator"),
+	f("notify_head", "Check", "Department Head"),
+	cb(),
+	f("notify_management", "Check", "Management Viewers"),
+	f("notify_approver", "Check", "Approver"),
+	f("notify_requester", "Check", "Requester"),
+	sb("Delay Tracking"),
+	f("create_delay_log", "Check", "Record An Automatic Delay Log",
+	  description="For department-controlled triggers; the delay closes automatically when the condition clears."),
+	f("message", "Small Text", "Extra Message"),
+], autoname="field:rule_name", sort_field="rule_name", sort_order="ASC"))
+
+SPECS.append(doctype("Helpdesk Escalation Log", [
+	ro("rule", "Link", "Rule", "Helpdesk Escalation Rule", in_list_view=True, in_standard_filter=True, search_index=True),
+	ro("trigger", "Data", "Trigger", in_list_view=True, in_standard_filter=True),
+	ro("escalation_level", "Int", "Level", in_list_view=True),
+	cb(),
+	ro("ticket", "Link", "Ticket", "HD Ticket", in_standard_filter=True, search_index=True),
+	ro("reference_doctype", "Link", "Record Type", "DocType", search_index=True),
+	ro("reference_name", "Dynamic Link", "Record", "reference_doctype", search_index=True),
+	ro("sent_on", "Datetime", "Sent On", in_list_view=True, search_index=True),
+	sb(),
+	ro("notified_users", "Small Text", "Notified"),
+	ro("message", "Small Text", "Message"),
+], autoname="format:ESC-{YYYY}-{######}", perms=log_perms(), sort_field="sent_on"))
 
 
 # ---------------------------------------------------------------- emit

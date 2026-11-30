@@ -2,3 +2,4 @@
 
 [post_model_sync]
 sibbc_servicedesk.patches.v0_2.configure_helpdesk_settings
+sibbc_servicedesk.patches.v0_4.exclude_vendor_waits

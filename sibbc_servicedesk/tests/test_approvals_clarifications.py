@@ -1,0 +1,311 @@
+"""Phase 4: approval delay tracking, requester clarifications, pause rules, escalations (spec §6, §7, §19).
+
+bench --site erp.sibbc.org run-tests --module sibbc_servicedesk.tests.test_approvals_clarifications
+
+Working hours follow the configured Mon-Fri 09:00-17:00 calendar (decision 2026-11-30), so
+the spec's "12 h / 4 h" examples appear here as their calendar-correct values.
+"""
+
+from contextlib import ExitStack, contextmanager
+from datetime import datetime
+from unittest.mock import patch
+
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+from sibbc_servicedesk.services import approval as apr
+from sibbc_servicedesk.services import clarification as clr
+from sibbc_servicedesk.services import escalation, timing
+from sibbc_servicedesk.services import stage as svc
+from sibbc_servicedesk.tests.test_ticket_integration import REQUESTER, make_requester
+
+AGENT = "sd.test.agent@example.com"
+APPROVER = "sd.test.approver@example.com"
+STAGE = "Helpdesk Department Workflow Stage"
+CLOCKED = (
+	"sibbc_servicedesk.services.stage",
+	"sibbc_servicedesk.services.timing",
+	"sibbc_servicedesk.services.timers",
+	"sibbc_servicedesk.services.activity",
+	"sibbc_servicedesk.services.ticket",
+	"sibbc_servicedesk.services.waits",
+	"sibbc_servicedesk.services.approval",
+	"sibbc_servicedesk.services.clarification",
+	"sibbc_servicedesk.services.escalation",
+	"sibbc_servicedesk.engine.calendar_loader",
+)
+MON, TUE, FRI, NEXT_MON = 23, 24, 27, 30  # November 2026
+
+
+def at(day, hour, minute=0):
+	return datetime(2026, 11, day, hour, minute)
+
+
+@contextmanager
+def clock(moment):
+	with ExitStack() as stack:
+		for module in CLOCKED:
+			stack.enter_context(patch(f"{module}.now_datetime", return_value=moment))
+		yield
+
+
+def make_user(email, roles, user_type="System User"):
+	if not frappe.db.exists("User", email):
+		frappe.get_doc(
+			{"doctype": "User", "email": email, "first_name": email.split("@")[0], "send_welcome_email": 0,
+			 "user_type": user_type, "roles": [{"role": r} for r in roles]}
+		).insert(ignore_permissions=True)
+
+
+def new_ticket(moment, category="Media - General"):
+	with clock(moment):
+		doc = frappe.get_doc(
+			{"doctype": "HD Ticket", "subject": "SD phase 4 test", "description": "Need a poster.",
+			 "raised_by": REQUESTER, "sd_service_category": category}
+		).insert(ignore_permissions=True)
+	return frappe.get_doc("HD Ticket", doc.name)
+
+
+def request_approval(ticket, moment, **kw):
+	with clock(moment):
+		return frappe.get_doc(
+			{"doctype": "Helpdesk Approval Log", "ticket": ticket, "approval_type": "Financial",
+			 "approver": APPROVER, "request_details": "Print budget Rs 12,000", **kw}
+		).insert()
+
+
+def ask(ticket, moment, text="Which size do you need?"):
+	with clock(moment):
+		return frappe.get_doc(
+			{"doctype": "Helpdesk Clarification Log", "ticket": ticket,
+			 "clarification_category": "Specification / design details", "description": text}
+		).insert()
+
+
+class TestApprovalsAndClarifications(FrappeTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		frappe.set_user("Administrator")
+		make_requester()
+		make_user(AGENT, ["Agent", "Department Coordinator"])
+		make_user(APPROVER, ["Approver"])
+		if not frappe.db.exists("HD Agent", {"user": AGENT}):
+			frappe.get_doc({"doctype": "HD Agent", "user": AGENT, "agent_name": "SD Test Agent"}).insert(ignore_permissions=True)
+		media = frappe.get_doc("Helpdesk Department", "Media")
+		media.coordinator = AGENT
+		if not any(m.user == AGENT for m in media.members):
+			media.append("members", {"user": AGENT, "member_role": "Coordinator"})
+		media.save(ignore_permissions=True)
+		team = frappe.get_doc("HD Team", "Media")
+		if not any(u.user == AGENT for u in team.users):
+			team.append("users", {"user": AGENT})
+			team.save(ignore_permissions=True)
+		frappe.clear_cache(doctype="Helpdesk Department")
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+
+	def started_ticket(self, moment):
+		t = new_ticket(moment)
+		with clock(moment):
+			svc.accept(t.sd_current_stage)
+			svc.start(t.sd_current_stage)
+		return frappe.get_doc("HD Ticket", t.name)
+
+	# ------------------------------------------------------------ approvals
+
+	def test_approval_timing_delay_and_not_charged_to_department(self):
+		t = self.started_ticket(at(MON, 9))
+		a = request_approval(t.name, at(MON, 10))
+		self.assertEqual((a.status, a.sla_target_hours, a.approval_level), ("Pending", 4, 1))
+		self.assertEqual(a.due_on, at(MON, 14))
+		self.assertEqual(frappe.db.get_value("HD Ticket", t.name, "status"), "Awaiting Approval")
+		self.assertEqual(frappe.db.get_value(STAGE, t.sd_current_stage, "status"), "On Hold")
+
+		frappe.set_user(APPROVER)
+		with clock(at(TUE, 15)):
+			apr.decide(a.name, "Approved", "OK within budget")
+		frappe.set_user("Administrator")
+		a.reload()
+		# Monday 10:00 -> Tuesday 15:00 = 7 h + 6 h = 13 working hours; SLA 4 h -> 9 h delay
+		self.assertEqual((a.status, a.pending_minutes, a.delay_minutes, a.sla_state), ("Approved", 780, 540, "Breached"))
+		self.assertEqual(frappe.db.get_value("HD Ticket", t.name, "status"), "Open")
+
+		with clock(at(TUE, 16)):
+			svc.complete(t.sd_current_stage)
+		s = frappe.get_doc(STAGE, t.sd_current_stage)
+		# worked Mon 09:00 -> Tue 16:00 (15 h) minus the 13 h approval wait
+		self.assertEqual((s.execution_minutes, s.paused_minutes), (120, 780))
+		delay = frappe.get_all("Helpdesk Delay Log", {"ticket": t.name, "delay_category": "Approval pending"},
+		                       ["responsibility", "dependency_type", "responsible_employee", "working_minutes", "status"])
+		self.assertEqual(len(delay), 1)
+		self.assertEqual(tuple(delay[0].values()), ("Approver", "External", APPROVER, 780, "Closed"))
+
+	def test_return_and_resubmit_keep_history(self):
+		t = self.started_ticket(at(MON, 9))
+		a = request_approval(t.name, at(MON, 10))
+		frappe.set_user(APPROVER)
+		with clock(at(MON, 11)):
+			apr.decide(a.name, "Returned for Clarification", "Attach the quotation")
+		frappe.set_user("Administrator")
+		with clock(at(MON, 12)):
+			b = apr.resubmit(a.name, "Print budget Rs 12,000 - quotation attached")
+		a.reload()
+		self.assertEqual((a.status, a.approver_remarks), ("Returned for Clarification", "Attach the quotation"))
+		self.assertEqual((b.status, b.previous_approval, b.resubmission_count), ("Pending", a.name, 1))
+		frappe.set_user(APPROVER)
+		with clock(at(MON, 13)):
+			apr.decide(b.name, "Rejected", "Over budget")
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.count("Helpdesk Approval Log", {"ticket": t.name}), 2)
+		with self.assertRaisesRegex(frappe.ValidationError, "already Rejected"):
+			frappe.set_user(APPROVER)
+			apr.decide(b.name, "Approved")
+
+	def test_only_authorised_approvers(self):
+		t = self.started_ticket(at(MON, 9))
+		a = request_approval(t.name, at(MON, 10))
+		frappe.set_user(AGENT)
+		with self.assertRaises(frappe.PermissionError):
+			apr.decide(a.name, "Approved")
+		frappe.set_user("Administrator")
+		with self.assertRaisesRegex(frappe.PermissionError, "Approver role"):
+			request_approval(t.name, at(MON, 11), approver=AGENT)
+		frappe.set_user(APPROVER)
+		with self.assertRaises(frappe.PermissionError):  # an approver cannot request their own approval
+			request_approval(t.name, at(MON, 11))
+
+	def test_pending_approval_blocks_closure(self):
+		t = self.started_ticket(at(MON, 9))
+		request_approval(t.name, at(MON, 10))
+		t.reload()
+		t.status = "Resolved"
+		with self.assertRaisesRegex(frappe.ValidationError, "approval"):
+			t.save(ignore_permissions=True)
+
+	def test_amount_is_restricted_to_finance(self):
+		meta = frappe.get_meta("Helpdesk Approval Log")
+		self.assertEqual(meta.get_field("amount").permlevel, 1)
+		level1 = {p.role for p in meta.permissions if p.permlevel == 1 and p.read}
+		self.assertIn("Helpdesk Finance", level1)
+		self.assertNotIn("Agent", level1)
+		self.assertNotIn("Department Coordinator", level1)
+
+	# ------------------------------------------------------------ clarifications
+
+	def test_clarification_working_hours(self):
+		t = self.started_ticket(at(MON, 9))
+		c = ask(t.name, at(MON, 14))
+		clr.record_response(c.name, "A3", at=at(TUE, 11))
+		self.assertEqual(frappe.db.get_value("Helpdesk Clarification Log", c.name, "response_minutes"), 300)  # 3 h + 2 h
+		t2 = self.started_ticket(at(FRI, 9))
+		c2 = ask(t2.name, at(FRI, 16))
+		clr.record_response(c2.name, "A4", at=at(NEXT_MON, 11))
+		self.assertEqual(frappe.db.get_value("Helpdesk Clarification Log", c2.name, "response_minutes"), 180)  # 1 h + 2 h
+
+	def test_portal_reply_answers_clarification_and_notifies_agent(self):
+		t = self.started_ticket(at(MON, 9))
+		frappe.set_user(AGENT)
+		c = ask(t.name, at(MON, 10))
+		frappe.set_user("Administrator")
+		self.assertEqual(c.requested_from, REQUESTER)
+		self.assertEqual(frappe.db.get_value("HD Ticket", t.name, ["status", "sd_operational_stage", "sd_pending_clarifications"]),
+		                 ("Awaiting Requester", "Waiting for Requester", 1))
+		# the question is on the ticket thread for the requester
+		self.assertTrue(frappe.db.exists("Communication", {"reference_name": t.name, "sent_or_received": "Sent", "content": ["like", f"%{c.name}%"]}))
+
+		frappe.set_user(REQUESTER)
+		frappe.get_doc("HD Ticket", t.name).create_communication_via_contact("A3 size, landscape please")
+		frappe.set_user("Administrator")
+		c.reload()
+		self.assertEqual(c.status, "Responded")
+		self.assertIn("A3 size", c.response)
+		self.assertTrue(c.response_communication)
+		self.assertTrue(frappe.db.exists("Notification Log", {"for_user": AGENT, "document_name": c.name}))
+		self.assertEqual(frappe.db.get_value("HD Ticket", t.name, "sd_pending_clarifications"), 0)
+		self.assertNotEqual(frappe.db.get_value("HD Ticket", t.name, "status"), "Awaiting Requester")
+		self.assertEqual(frappe.db.get_value(STAGE, t.sd_current_stage, "status"), "In Progress")
+
+	def test_multiple_cycles_and_pending_age(self):
+		t = self.started_ticket(at(MON, 9))
+		c1 = ask(t.name, at(MON, 10), "Size?")
+		clr.record_response(c1.name, "A3", at=at(MON, 12))
+		c2 = ask(t.name, at(MON, 13), "Colour?")
+		with clock(at(MON, 16)):
+			timing.refresh_open_records()  # pending age refreshes automatically
+		self.assertEqual(frappe.db.get_value("Helpdesk Clarification Log", c2.name, "response_minutes"), 180)
+		clr.record_response(c2.name, "Blue", at=at(TUE, 10))
+		rows = frappe.get_all("Helpdesk Clarification Log", {"ticket": t.name}, ["status", "response_minutes"], order_by="requested_on")
+		# Mon 10-12 = 2 h; Mon 13 -> Tue 10 = 4 h + 1 h
+		self.assertEqual([(r.status, r.response_minutes) for r in rows], [("Responded", 120), ("Responded", 300)])
+		events = frappe.get_all("Helpdesk Timer Event", {"ticket": t.name, "reason": "Requester Clarification"}, pluck="event", order_by="event_on")
+		self.assertEqual(events, ["Pause", "Resume", "Pause", "Resume"])
+
+	def test_pause_rule_follows_configuration(self):
+		settings = frappe.get_single("Helpdesk Service Desk Settings")
+		for pause in (1, 0):
+			settings.pause_sla_on_clarification = pause
+			settings.save()
+			frappe.clear_document_cache("Helpdesk Service Desk Settings", "Helpdesk Service Desk Settings")
+			t = self.started_ticket(at(MON, 9))
+			c = ask(t.name, at(MON, 10))
+			self.assertEqual(frappe.db.get_value("HD Ticket", t.name, "status"), "Awaiting Requester" if pause else "Open")
+			clr.record_response(c.name, "ok", at=at(MON, 13))
+			with clock(at(MON, 15)):
+				svc.complete(t.sd_current_stage)
+			s = frappe.get_doc(STAGE, t.sd_current_stage)
+			# 6 h of work, 3 h waiting for the requester: excluded only when the rule says so
+			self.assertEqual(s.execution_minutes, 180 if pause else 360)
+			# the requester's waiting time is always recorded separately
+			self.assertEqual(frappe.db.get_value("Helpdesk Delay Log", {"ticket": t.name, "responsibility": "Requester"}, "working_minutes"), 180)
+		settings.pause_sla_on_clarification = 1
+		settings.save()
+
+	def test_cancel_requires_reason(self):
+		t = self.started_ticket(at(MON, 9))
+		c = ask(t.name, at(MON, 10))
+		with self.assertRaisesRegex(frappe.ValidationError, "reason is required"):
+			clr.cancel(c.name, " ")
+		clr.cancel(c.name, "Found the details in the attachment")
+		self.assertEqual(frappe.db.get_value("Helpdesk Clarification Log", c.name, "status"), "Cancelled")
+		self.assertEqual(frappe.db.get_value(STAGE, t.sd_current_stage, "status"), "In Progress")
+
+	# ------------------------------------------------------------ escalation
+
+	def test_unaccepted_transfer_escalates_and_records_delay(self):
+		t = new_ticket(at(MON, 9))
+		stage = t.sd_current_stage
+		self.assertEqual(frappe.db.get_value(STAGE, stage, "acceptance_due"), at(MON, 13))
+		with clock(at(TUE, 12)):
+			escalation.run()
+			escalation.run()  # idempotent within the repeat window
+		logs = frappe.get_all("Helpdesk Escalation Log", {"reference_name": stage}, ["rule", "escalation_level", "notified_users"])
+		by_rule = {l.rule: l for l in logs}
+		self.assertEqual(set(by_rule), {"Transfer not accepted - coordinator", "Transfer not accepted - head"})
+		self.assertIn(AGENT, by_rule["Transfer not accepted - coordinator"].notified_users)
+		delay = frappe.get_all("Helpdesk Delay Log", {"reference_name": stage, "source_rule": "Escalation: Transfer Not Accepted"},
+		                       ["name", "start_on", "status", "responsibility", "responsible_employee"])
+		self.assertEqual(len(delay), 1)
+		self.assertEqual((delay[0].start_on, delay[0].status, delay[0].responsibility, delay[0].responsible_employee),
+		                 (at(MON, 13), "Open", "Department Coordinator", AGENT))
+		with clock(at(TUE, 14)):
+			svc.accept(stage)
+			escalation.run()
+		d = frappe.get_doc("Helpdesk Delay Log", delay[0].name)
+		# Monday 13:00 -> Tuesday 14:00 = 4 h + 5 h
+		self.assertEqual((d.status, d.end_on, d.working_minutes), ("Closed", at(TUE, 14), 540))
+
+	def test_approval_reminder_before_due(self):
+		t = self.started_ticket(at(MON, 9))
+		a = request_approval(t.name, at(MON, 10))  # due Monday 14:00
+		with clock(at(MON, 12)):
+			escalation.run()
+		self.assertFalse(frappe.db.exists("Helpdesk Escalation Log", {"reference_name": a.name}))
+		with clock(at(MON, 13, 30)):
+			escalation.run()
+		self.assertTrue(frappe.db.exists("Helpdesk Escalation Log", {"reference_name": a.name, "rule": "Approval reminder"}))
+		self.assertEqual(frappe.db.get_value("Helpdesk Approval Log", a.name, "reminder_count"), 1)
+		with clock(at(MON, 15)):
+			escalation.run()
+		self.assertEqual(frappe.db.get_value("Helpdesk Approval Log", a.name, "escalation_level"), 1)

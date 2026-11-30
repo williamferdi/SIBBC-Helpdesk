@@ -55,7 +55,8 @@ def recompute_stage(stage) -> None:
 	)
 	if stage.work_started_on:
 		exec_end = stage.work_completed_on or until
-		pauses = timers.paired_intervals(timers.stage_filters(stage.name))
+		# only waits outside the department's control (per settings) are excluded
+		pauses = timers.paired_intervals(timers.stage_filters(stage.name), reasons=timers.excluded_reasons())
 		gross = minutes_between(stage.work_started_on, exec_end, department=dept)
 		stage.execution_minutes = net_minutes(stage.work_started_on, exec_end, pauses, department=dept)
 		stage.paused_minutes = round(max(0.0, gross - stage.execution_minutes), 2)
@@ -140,3 +141,14 @@ def refresh_open_records():
 		a = frappe.get_doc("Helpdesk Activity Log", name)
 		recompute_activity(a)
 		a.db_set({"working_minutes": a.working_minutes, "paused_minutes": a.paused_minutes, "overrun": a.overrun}, update_modified=False)
+	# pending approval / clarification age (spec §7.6 "pending clarification age updates automatically")
+	from sibbc_servicedesk.services import approval, clarification
+
+	for name in frappe.get_all("Helpdesk Approval Log", {"status": "Pending"}, pluck="name"):
+		doc = frappe.get_doc("Helpdesk Approval Log", name)
+		approval.compute(doc)
+		doc.db_set({"pending_minutes": doc.pending_minutes, "delay_minutes": doc.delay_minutes, "sla_state": doc.sla_state}, update_modified=False)
+	for name in frappe.get_all("Helpdesk Clarification Log", {"status": "Pending"}, pluck="name"):
+		doc = frappe.get_doc("Helpdesk Clarification Log", name)
+		clarification.compute(doc)
+		doc.db_set({"response_minutes": doc.response_minutes, "sla_state": doc.sla_state}, update_modified=False)

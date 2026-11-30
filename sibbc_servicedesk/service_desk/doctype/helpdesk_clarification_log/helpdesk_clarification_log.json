@@ -1,0 +1,331 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:CLR-{YYYY}-{#####}",
+ "creation": "2026-11-30 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "ticket",
+  "stage",
+  "department",
+  "column_break_35",
+  "status",
+  "clarification_category",
+  "section_break_38",
+  "requested_by",
+  "requested_from",
+  "requested_on",
+  "description",
+  "section_break_39",
+  "response_on",
+  "response",
+  "response_communication",
+  "response_attachment",
+  "section_break_40",
+  "due_on",
+  "sla_target_hours",
+  "column_break_36",
+  "response_minutes",
+  "sla_state",
+  "delay_reason",
+  "cancel_reason",
+  "section_break_32",
+  "reminder_count",
+  "last_reminder_on",
+  "column_break_31",
+  "escalation_level",
+  "last_escalated_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "ticket",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Ticket",
+   "options": "HD Ticket",
+   "reqd": 1,
+   "search_index": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "stage",
+   "fieldtype": "Link",
+   "label": "Workflow Stage",
+   "options": "Helpdesk Department Workflow Stage",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Department",
+   "options": "Helpdesk Department",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_35",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Pending",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Pending\nResponded\nCancelled",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "clarification_category",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Clarification Category",
+   "options": "Missing information\nSpecification / design details\nSupporting document\nLocation / access\nBudget / payment details\nConfirmation of requirement\nOther",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "section_break_38",
+   "fieldtype": "Section Break",
+   "label": "Request"
+  },
+  {
+   "fieldname": "requested_by",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Requested By",
+   "options": "User",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "description": "Defaults to the ticket's requester.",
+   "fieldname": "requested_from",
+   "fieldtype": "Data",
+   "label": "Requested From",
+   "options": "Email",
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "requested_on",
+   "fieldtype": "Datetime",
+   "label": "Requested On",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Clarification Needed",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "section_break_39",
+   "fieldtype": "Section Break",
+   "label": "Response"
+  },
+  {
+   "fieldname": "response_on",
+   "fieldtype": "Datetime",
+   "label": "Response On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "response",
+   "fieldtype": "Text",
+   "label": "Requester Response",
+   "read_only": 1
+  },
+  {
+   "fieldname": "response_communication",
+   "fieldtype": "Link",
+   "label": "Response Message",
+   "options": "Communication",
+   "read_only": 1
+  },
+  {
+   "fieldname": "response_attachment",
+   "fieldtype": "Attach",
+   "label": "Supporting Attachment"
+  },
+  {
+   "fieldname": "section_break_40",
+   "fieldtype": "Section Break",
+   "label": "Timing (working hours)"
+  },
+  {
+   "fieldname": "due_on",
+   "fieldtype": "Datetime",
+   "label": "Response Due",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "sla_target_hours",
+   "fieldtype": "Float",
+   "label": "Response SLA (h)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_36",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "response_minutes",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Working Minutes To Respond / Pending Age",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sla_state",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Response SLA",
+   "options": "\nWithin SLA\nMet\nBreached",
+   "read_only": 1
+  },
+  {
+   "fieldname": "delay_reason",
+   "fieldtype": "Small Text",
+   "label": "Delay Reason"
+  },
+  {
+   "fieldname": "cancel_reason",
+   "fieldtype": "Small Text",
+   "label": "Cancellation Reason",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "section_break_32",
+   "fieldtype": "Section Break",
+   "label": "Reminders & Escalation"
+  },
+  {
+   "fieldname": "reminder_count",
+   "fieldtype": "Int",
+   "label": "Reminders Sent",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_reminder_on",
+   "fieldtype": "Datetime",
+   "label": "Last Reminder",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_31",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "escalation_level",
+   "fieldtype": "Int",
+   "label": "Escalation Level",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_escalated_on",
+   "fieldtype": "Datetime",
+   "label": "Last Escalated",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-01 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Service Desk",
+ "name": "Helpdesk Clarification Log",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Helpdesk Administrator",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Department Head",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Department Coordinator",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Agent",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Management Viewer",
+   "share": 0,
+   "write": 0
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "description",
+ "track_changes": 1
+}

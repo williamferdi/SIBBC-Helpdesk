@@ -146,6 +146,17 @@ TICKET_FIELDS = {
 		{"fieldname": "sd_first_response_sla", "fieldtype": "Select", "label": "First Response SLA", "options": SLA_STATES, "read_only": 1, "insert_after": "sd_first_response_minutes"},
 		{"fieldname": "sd_resolution_minutes", "fieldtype": "Float", "label": "Resolution (working min)", "read_only": 1, "precision": "2", "insert_after": "sd_first_response_sla"},
 		{"fieldname": "sd_resolution_sla", "fieldtype": "Select", "label": "Resolution SLA", "options": SLA_STATES, "read_only": 1, "insert_after": "sd_resolution_minutes", "in_standard_filter": 1},
+		{
+			"fieldname": "sd_excluded_wait_minutes",
+			"fieldtype": "Float",
+			"label": "Excluded Waiting (working min)",
+			"description": "Requester / approval / vendor waiting excluded from resolution time per Service Desk Settings.",
+			"read_only": 1,
+			"precision": "2",
+			"insert_after": "sd_resolution_sla",
+		},
+		{"fieldname": "sd_pending_approvals", "fieldtype": "Int", "label": "Pending Approvals", "read_only": 1, "default": "0", "insert_after": "sd_excluded_wait_minutes", "in_standard_filter": 1},
+		{"fieldname": "sd_pending_clarifications", "fieldtype": "Int", "label": "Pending Clarifications", "read_only": 1, "default": "0", "insert_after": "sd_pending_approvals", "in_standard_filter": 1},
 		# --- closure / reopen
 		{"fieldname": "sd_closure_section", "fieldtype": "Section Break", "label": "Closure & Reopening", "insert_after": "sd_resolution_sla"},
 		{"fieldname": "sd_delivered_on", "fieldtype": "Datetime", "label": "Delivered To Requester", "read_only": 1, "insert_after": "sd_closure_section"},
@@ -285,7 +296,11 @@ async function setupForm({ doc, call, toast, createToast }) {
   if (doc.sd_current_stage) {
     options.push({ label: "Open stage record", onClick: () => window.open("/app/helpdesk-department-workflow-stage/" + doc.sd_current_stage, "_blank") });
   }
-  options.push({ label: "Add activity", onClick: () => window.open("/app/helpdesk-activity-log/new?ticket=" + encodeURIComponent(doc.name), "_blank") });
+  const newRecord = (slug) => () => window.open("/app/" + slug + "/new?ticket=" + encodeURIComponent(doc.name), "_blank");
+  options.push({ label: "Add activity", onClick: newRecord("helpdesk-activity-log") });
+  options.push({ label: "Ask requester for clarification", onClick: newRecord("helpdesk-clarification-log") });
+  options.push({ label: "Request approval", onClick: newRecord("helpdesk-approval-log") });
+  options.push({ label: "Record a delay", onClick: newRecord("helpdesk-delay-log") });
   return { actions: [{ group: "Stage actions", buttonLabel: "Workflow", options }] };
 }
 """

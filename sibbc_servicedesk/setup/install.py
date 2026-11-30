@@ -96,6 +96,51 @@ def seed():
 	from sibbc_servicedesk.services.assignment import disable_empty_ticket_rules
 
 	disable_empty_ticket_rules()
+	ensure_escalation_rules()
+
+
+# name, trigger, offset h, repeat h, level, notify flags, delay log
+ESCALATION_RULES = (
+	("Transfer not accepted - coordinator", "Transfer Not Accepted", 0, 4, 1, ("coordinator",), True),
+	("Transfer not accepted - head", "Transfer Not Accepted", 4, 8, 2, ("head",), False),
+	("Accepted but not started", "Accepted Not Started", 4, 8, 1, ("coordinator", "assignee"), True),
+	("Excessive queue waiting", "Excessive Queue Waiting", 0, 8, 1, ("coordinator", "head"), True),
+	("Processing SLA breach - team", "Processing SLA Breach", 0, 8, 1, ("assignee", "coordinator"), True),
+	("Processing SLA breach - head", "Processing SLA Breach", 8, 8, 2, ("head",), False),
+	("Processing SLA breach - management", "Processing SLA Breach", 16, 16, 3, ("management",), False),
+	("Activity over estimate", "Activity Over Estimate", 0, 0, 1, ("assignee", "coordinator"), True),
+	("Handover overdue", "Handover Overdue", 2, 8, 1, ("assignee", "coordinator"), True),
+	("Approval reminder", "Approval Due Soon", 1, 0, 0, ("approver",), False),
+	("Approval overdue - approver", "Approval Overdue", 0, 4, 1, ("approver", "assignee", "coordinator"), False),
+	("Approval overdue - head", "Approval Overdue", 8, 8, 2, ("approver", "head"), False),
+	("Approval overdue - management", "Approval Overdue", 16, 16, 3, ("management",), False),
+	("Clarification reminder", "Clarification Due Soon", 2, 0, 0, ("requester",), False),
+	("Clarification overdue", "Clarification Overdue", 0, 8, 1, ("requester", "assignee"), False),
+	("Clarification overdue - coordinator", "Clarification Overdue", 16, 16, 2, ("coordinator",), False),
+	("Repeated returns / rework", "Repeated Returns", 0, 0, 1, ("coordinator", "head"), False),
+	("Resolution due soon", "Resolution Due Soon", 2, 0, 0, ("assignee", "coordinator"), False),
+	("Resolution overdue", "Resolution Overdue", 0, 8, 1, ("assignee", "coordinator", "head"), False),
+	("No recent update", "No Recent Update", 0, 16, 0, ("assignee", "coordinator"), False),
+)
+
+
+def ensure_escalation_rules():
+	for name, trigger, offset, repeat, level, notify, delay in ESCALATION_RULES:
+		if frappe.db.exists("Helpdesk Escalation Rule", name):
+			continue
+		doc = {
+			"doctype": "Helpdesk Escalation Rule",
+			"rule_name": name,
+			"enabled": 1,
+			"trigger": trigger,
+			"offset_hours": offset,
+			"repeat_every_hours": repeat,
+			"escalation_level": str(level),
+			"create_delay_log": 1 if delay else 0,
+		}
+		for who in notify:
+			doc[f"notify_{who}"] = 1
+		frappe.get_doc(doc).insert(ignore_permissions=True)
 	frappe.db.commit()
 
 

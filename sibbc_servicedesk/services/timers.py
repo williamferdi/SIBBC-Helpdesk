@@ -37,24 +37,42 @@ def record(ticket: str, event: str, *, scope: str, stage: str | None = None, act
 	return doc.name
 
 
-def _events(filters: dict) -> list:
+REASON_SETTING = {
+	"Requester Clarification": "pause_sla_on_clarification",
+	"Approval": "pause_sla_on_approval",
+	"Vendor / Material": "pause_sla_on_vendor",
+}
+
+
+def excluded_reasons() -> tuple[str, ...]:
+	"""Pause reasons excluded from department execution / ticket resolution time (settings §7.4).
+	Manual or internal holds are never excluded: they stay the department's time."""
+	settings = frappe.get_cached_doc("Helpdesk Service Desk Settings")
+	return tuple(reason for reason, field in REASON_SETTING.items() if settings.get(field))
+
+
+def _events(filters: dict, reasons=None) -> list:
+	filters = dict(filters)
+	if reasons is not None:
+		filters["reason"] = ["in", list(reasons) or [""]]
 	return frappe.get_all(
 		"Helpdesk Timer Event",
 		filters=filters,
-		fields=["event", "event_on", "reason", "reference_doctype", "reference_name"],
+		fields=["event", "event_on", "reason", "stage", "reference_doctype", "reference_name"],
 		order_by="event_on asc, creation asc",
 	)
 
 
 def _key(e) -> tuple:
-	return (e.reference_doctype or "", e.reference_name or "", "" if e.reference_name else (e.reason or ""))
+	return (e.reference_doctype or "", e.reference_name or "", "" if e.reference_name else f"{e.stage or ''}|{e.reason or ''}")
 
 
-def paired_intervals(filters: dict) -> list[tuple]:
-	"""[(pause_start, pause_end or None)] per source, in chronological order."""
+def paired_intervals(filters: dict, reasons=None) -> list[tuple]:
+	"""[(pause_start, pause_end or None)] per source, in chronological order.
+	``reasons`` limits to those pause reasons (None = all)."""
 	open_by_key: dict[tuple, object] = {}
 	out = []
-	for e in _events(filters):
+	for e in _events(filters, reasons):
 		k = _key(e)
 		if e.event == "Pause":
 			open_by_key.setdefault(k, get_datetime(e.event_on))
@@ -62,6 +80,11 @@ def paired_intervals(filters: dict) -> list[tuple]:
 			out.append((open_by_key.pop(k), get_datetime(e.event_on)))
 	out.extend((start, None) for start in open_by_key.values())
 	return out
+
+
+def key_reason(key: tuple) -> str:
+	"""The pause reason stored in a key without a reference ("stage|reason")."""
+	return key[2].split("|", 1)[-1] if key[2] else ""
 
 
 def open_pause_keys(filters: dict) -> list[tuple]:

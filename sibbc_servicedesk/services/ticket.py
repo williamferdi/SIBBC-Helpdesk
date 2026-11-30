@@ -15,9 +15,9 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, get_datetime, now_datetime
 
-from sibbc_servicedesk.engine.calendar_loader import due_after, minutes_between
+from sibbc_servicedesk.engine.calendar_loader import due_after, minutes_between, net_minutes
 from sibbc_servicedesk.service_desk.doctype.helpdesk_sla_rule.helpdesk_sla_rule import find_rule
-from sibbc_servicedesk.services import closure, notify
+from sibbc_servicedesk.services import closure, notify, timers
 from sibbc_servicedesk.services import stage as stage_service
 
 RESOLVED = "Resolved"
@@ -189,7 +189,11 @@ def resolution_metrics(doc, before) -> dict:
 		if not was_resolved or not doc.sd_resolved_on:
 			resolved_on = doc.resolution_date or now
 			base = doc.sd_registered_on or doc.creation
-			minutes = minutes_between(base, resolved_on, department=doc.sd_service_department)
+			gross = minutes_between(base, resolved_on, department=doc.sd_service_department)
+			# requester / approval / vendor waits excluded per settings; overlaps counted once
+			pauses = timers.paired_intervals({"ticket": doc.name, "scope": "Stage"}, reasons=timers.excluded_reasons())
+			minutes = net_minutes(base, resolved_on, pauses, department=doc.sd_service_department)
+			updates["sd_excluded_wait_minutes"] = round(max(0.0, gross - minutes), 2)
 			state = None
 			if doc.sd_resolution_due:
 				state = "Met" if get_datetime(resolved_on) <= get_datetime(doc.sd_resolution_due) else "Breached"

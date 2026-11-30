@@ -17,7 +17,7 @@ from frappe import _
 from frappe.utils import cint, now_datetime
 
 from sibbc_servicedesk.engine.calendar_loader import minutes_between
-from sibbc_servicedesk.services import authz, notify, timers, timing
+from sibbc_servicedesk.services import authz, notify, ticket_state, timers, timing
 from sibbc_servicedesk.services.timing import OPEN_STAGE
 
 STAGE = "Helpdesk Department Workflow Stage"
@@ -233,7 +233,7 @@ def accept(stage, *, assign_to: str | None = None):
 	_close_inbound_handover(stage, "Accepted", at=now)
 	if assign_to:
 		return assign(stage, assign_to)
-	_update_ticket(stage.ticket, save=False, sd_operational_stage=_operational(stage))
+	ticket_state.refresh(stage.ticket)
 	return stage
 
 
@@ -268,7 +268,7 @@ def assign(stage, user: str):
 		stage.status = "Queued"
 	_save(stage)
 	_assign_ticket(stage.ticket, user)
-	_update_ticket(stage.ticket, save=False, sd_operational_stage=_operational(stage))
+	ticket_state.refresh(stage.ticket)
 	notify.send([user], _("You have been assigned ticket #{0} ({1})").format(stage.ticket, stage.department), "", doc=stage)
 	return stage
 
@@ -294,16 +294,20 @@ def start(stage):
 		stage.assigned_employee = frappe.session.user
 		_assign_ticket(stage.ticket, frappe.session.user)
 	_save(stage)
-	_update_ticket(stage.ticket, save=False, sd_operational_stage="In Progress")
+	ticket_state.refresh(stage.ticket)
 	return stage
 
 
-def hold(stage, reason: str = "Manual Hold", remarks: str | None = None, delay_category: str | None = None, reference=None):
+def hold(stage, reason: str = "Manual Hold", remarks: str | None = None, delay_category: str | None = None, reference=None,
+         responsible_employee: str | None = None):
 	"""Pause execution. Records a Timer Event and an open Delay Log (who is responsible)."""
 	stage = get_stage(stage)
 	if reference is None:
 		authz.require_worker(stage.department, stage.assigned_employee)
-	_require_status(stage, ("In Progress", "On Hold"), _("hold"))
+		_require_status(stage, ("In Progress", "On Hold"), _("hold"))
+	else:
+		# approvals / clarifications may be raised at any point while the stage is open
+		_require_status(stage, OPEN_STAGE, _("pause"))
 	now = now_datetime()
 	event = timers.record(stage.ticket, "Pause", scope="Stage", stage=stage.name, reason=reason,
 	                      remarks=remarks, reference=reference, at=now)
@@ -317,7 +321,8 @@ def hold(stage, reason: str = "Manual Hold", remarks: str | None = None, delay_c
 			"delay_category": delay_category or category,
 			"responsibility": responsibility,
 			"dependency_type": dependency,
-			"responsible_employee": stage.assigned_employee if responsibility == "Service Department" else None,
+			"responsible_employee": responsible_employee
+			or (stage.assigned_employee if responsibility == "Service Department" else None),
 			"start_on": now,
 			"source": "Automatic",
 			"source_rule": f"Stage hold: {reason}",
@@ -329,14 +334,14 @@ def hold(stage, reason: str = "Manual Hold", remarks: str | None = None, delay_c
 	delay.flags.ignore_permissions = True
 	delay.flags.sd_service = True
 	delay.insert()
-	if stage.status != "On Hold":
+	if stage.status == "In Progress":
 		stage.status = "On Hold"
 	if delay_category:
 		stage.delay_category = delay_category
 	if remarks:
 		stage.delay_reason = remarks
 	_save(stage)
-	_update_ticket(stage.ticket, save=False, sd_operational_stage=HOLD_OPERATIONAL.get(reason, "In Progress"))
+	ticket_state.refresh(stage.ticket)
 	return stage
 
 
@@ -345,12 +350,20 @@ def resume(stage, reason: str = "Manual Hold", reference=None):
 	stage = get_stage(stage)
 	if reference is None:
 		authz.require_worker(stage.department, stage.assigned_employee)
-	_require_status(stage, ("On Hold", "In Progress"), _("resume"))
+		_require_status(stage, ("On Hold", "In Progress"), _("resume"))
+	elif (reference.doctype, reference.name) not in {
+		(k[0], k[1]) for k in timers.open_pause_keys(timers.stage_filters(stage.name))
+	}:
+		return stage  # nothing open for this source (e.g. the stage was returned meanwhile)
 	now = now_datetime()
 	if reference is None:
 		# A person resuming ends every manual hold; clarification/approval pauses end with their source.
-		manual = [k for k in timers.open_pause_keys(timers.stage_filters(stage.name)) if not k[1]]
-		for _dt, _nm, manual_reason in manual or [("", "", reason)]:
+		open_keys = timers.open_pause_keys(timers.stage_filters(stage.name))
+		manual = [timers.key_reason(k) for k in open_keys if not k[1]]
+		if not manual and open_keys:
+			waiting = ", ".join(f"{k[0]} {k[1]}" for k in open_keys if k[1])
+			frappe.throw(_("This stage is waiting for {0}; it resumes automatically when that is answered or decided").format(waiting))
+		for manual_reason in manual or [reason]:
 			timers.record(stage.ticket, "Resume", scope="Stage", stage=stage.name, reason=manual_reason or reason, at=now)
 			_close_hold_delays(stage.name, manual_reason or reason, None, now)
 	else:
@@ -359,7 +372,7 @@ def resume(stage, reason: str = "Manual Hold", reference=None):
 	if stage.status == "On Hold" and not timers.has_open_pause(timers.stage_filters(stage.name)):
 		stage.status = "In Progress"
 	_save(stage)
-	_update_ticket(stage.ticket, save=False, sd_operational_stage=_operational(stage) if stage.status != "On Hold" else "In Progress")
+	ticket_state.refresh(stage.ticket)
 	return stage
 
 
@@ -427,7 +440,7 @@ def complete(stage, remarks: str | None = None):
 	if remarks:
 		stage.completion_remarks = remarks
 	_save(stage)
-	_update_ticket(stage.ticket, save=False, sd_operational_stage="Stage Completed")
+	ticket_state.refresh(stage.ticket)
 	return stage
 
 
@@ -474,8 +487,13 @@ def send_back(stage, reason: str, to_department: str | None = None):
 	now = now_datetime()
 	if timers.has_open_pause(timers.stage_filters(stage.name)):
 		for key in timers.open_pause_keys(timers.stage_filters(stage.name)):
-			ref_dt, ref_name, reason_key = key
-			timers.record(stage.ticket, "Resume", scope="Stage", stage=stage.name, reason=reason_key or "Other",
+			ref_dt, ref_name = key[0], key[1]
+			open_reason = frappe.db.get_value(
+				"Helpdesk Timer Event",
+				{"stage": stage.name, "event": "Pause", "reference_name": ref_name},
+				"reason",
+			) if ref_name else timers.key_reason(key)
+			timers.record(stage.ticket, "Resume", scope="Stage", stage=stage.name, reason=open_reason or "Other",
 			              remarks=_("Stage returned"), at=now,
 			              reference=frappe._dict(doctype=ref_dt, name=ref_name) if ref_name else None)
 	close_open_delays(stage.name, now)

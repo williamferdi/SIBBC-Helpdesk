@@ -27,13 +27,17 @@ doc_events = {
 	"Assignment Rule": {
 		"validate": "sibbc_servicedesk.services.assignment.validate_assignment_rule",
 	},
+	# requester replies (portal or e-mail) answer pending clarifications
+	"Communication": {
+		"after_insert": "sibbc_servicedesk.services.clarification.on_communication",
+	},
 }
 
 scheduler_events = {
 	"cron": {
-		# keep running working-minute counters of open stages / handovers / activities current
-		"*/15 * * * *": ["sibbc_servicedesk.services.timing.refresh_open_records"],
+		# refresh running working-minute counters, then reminders / escalations / automatic delays
+		"*/15 * * * *": ["sibbc_servicedesk.services.escalation.run"],
 	},
 }
 
-# Later phases add: Communication hook, escalations, permission_query_conditions / has_permission.
+# Later phases add: permission_query_conditions / has_permission.
