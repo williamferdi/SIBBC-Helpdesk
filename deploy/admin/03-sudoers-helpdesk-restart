@@ -1,0 +1,10 @@
+# OPTIONAL. Lets `theiox` restart ONLY the helpdesk bench unit without a password,
+# so code deploys for erp.sibbc.org can reload background workers and the scheduler.
+# Grants nothing else. Install with visudo's syntax check:
+#
+#   sudo install -m 0440 ~/helpdesk-admin/erp/03-sudoers-helpdesk-restart /etc/sudoers.d/theiox-helpdesk-restart
+#   sudo visudo -cf /etc/sudoers.d/theiox-helpdesk-restart
+#
+# Note: restarting this unit also briefly restarts onlinesupport.sibbc.org (shared bench).
+
+theiox ALL=(root) NOPASSWD: /usr/bin/systemctl restart helpdesk-bench, /usr/bin/systemctl restart helpdesk-bench.service

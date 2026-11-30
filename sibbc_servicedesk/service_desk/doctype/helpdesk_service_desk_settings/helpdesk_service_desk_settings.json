@@ -1,0 +1,166 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-30 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "default_calendar",
+  "default_sla_rule",
+  "column_break_11",
+  "pause_sla_on_clarification",
+  "pause_sla_on_approval",
+  "pause_sla_on_vendor",
+  "section_break_12",
+  "reminder_before_due_hours",
+  "no_update_alert_hours",
+  "column_break_12",
+  "rework_alert_count",
+  "escalation_enabled",
+  "section_break_13",
+  "target_sla_compliance",
+  "target_first_response",
+  "column_break_13",
+  "target_reopen_percent",
+  "target_satisfaction"
+ ],
+ "fields": [
+  {
+   "fieldname": "default_calendar",
+   "fieldtype": "Link",
+   "label": "Default Working Calendar",
+   "options": "Helpdesk Working Calendar"
+  },
+  {
+   "fieldname": "default_sla_rule",
+   "fieldtype": "Link",
+   "label": "Fallback SLA Rule",
+   "options": "Helpdesk SLA Rule"
+  },
+  {
+   "fieldname": "column_break_11",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "fieldname": "pause_sla_on_clarification",
+   "fieldtype": "Check",
+   "label": "Pause Department SLA While Waiting For Requester"
+  },
+  {
+   "default": "1",
+   "fieldname": "pause_sla_on_approval",
+   "fieldtype": "Check",
+   "label": "Pause Department SLA While Waiting For Approval"
+  },
+  {
+   "default": "0",
+   "fieldname": "pause_sla_on_vendor",
+   "fieldtype": "Check",
+   "label": "Pause Department SLA While Waiting For Vendor / Material"
+  },
+  {
+   "fieldname": "section_break_12",
+   "fieldtype": "Section Break",
+   "label": "Reminders & Alerts"
+  },
+  {
+   "default": "1",
+   "fieldname": "reminder_before_due_hours",
+   "fieldtype": "Float",
+   "label": "Reminder Before Due (working hours)"
+  },
+  {
+   "default": "16",
+   "fieldname": "no_update_alert_hours",
+   "fieldtype": "Float",
+   "label": "Flag Tickets With No Update After (working hours)"
+  },
+  {
+   "fieldname": "column_break_12",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "2",
+   "fieldname": "rework_alert_count",
+   "fieldtype": "Int",
+   "label": "Flag Repeated Returns / Transfers At Count"
+  },
+  {
+   "default": "1",
+   "fieldname": "escalation_enabled",
+   "fieldtype": "Check",
+   "label": "Escalations Enabled"
+  },
+  {
+   "fieldname": "section_break_13",
+   "fieldtype": "Section Break",
+   "label": "Performance Targets"
+  },
+  {
+   "default": "95",
+   "fieldname": "target_sla_compliance",
+   "fieldtype": "Percent",
+   "label": "SLA Compliance Target"
+  },
+  {
+   "default": "95",
+   "fieldname": "target_first_response",
+   "fieldtype": "Percent",
+   "label": "First Response Compliance Target"
+  },
+  {
+   "fieldname": "column_break_13",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "5",
+   "fieldname": "target_reopen_percent",
+   "fieldtype": "Percent",
+   "label": "Reopened Tickets Below"
+  },
+  {
+   "default": "4.5",
+   "fieldname": "target_satisfaction",
+   "fieldtype": "Float",
+   "label": "Requester Satisfaction Target (out of 5)"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-11-30 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Service Desk",
+ "name": "Helpdesk Service Desk Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Helpdesk Administrator",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Management Viewer"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

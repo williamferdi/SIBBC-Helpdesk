@@ -1,0 +1,379 @@
+"""Generate DocType JSON for sibbc_servicedesk from compact specs (stdlib only).
+
+Writes a tar stream to stdout containing, per DocType:
+  sibbc_servicedesk/service_desk/doctype/<scrub>/{__init__.py,<scrub>.json,<scrub>.py}
+Controllers (.py) are stubs; extract them with --skip-old-files so hand-written
+controllers are never overwritten, and extract *.json normally. See tools/README.md.
+
+Bump MODIFIED whenever a spec changes so `bench migrate` re-syncs the DocType.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import sys
+import tarfile
+
+MODULE = "Service Desk"
+APP = "sibbc_servicedesk"
+CREATED = "2026-11-30 12:00:00.000000"
+MODIFIED = "2026-11-30 12:00:00.000000"
+
+# ---------------------------------------------------------------- roles / permissions
+SM, ADMIN, MGMT, HEAD, COORD, AGENT, APPROVER, FINANCE = (
+	"System Manager",
+	"Helpdesk Administrator",
+	"Management Viewer",
+	"Department Head",
+	"Department Coordinator",
+	"Agent",
+	"Approver",
+	"Helpdesk Finance",
+)
+ALL_STAFF = (MGMT, HEAD, COORD, AGENT, APPROVER, FINANCE)
+
+
+def perm(role, write=False, create=False, delete=False, permlevel=0):
+	p = {
+		"role": role,
+		"read": 1,
+		"report": 1 if permlevel == 0 else 0,
+		"export": 1 if permlevel == 0 else 0,
+		"print": 1 if permlevel == 0 else 0,
+		"email": 1 if permlevel == 0 else 0,
+		"share": 1 if write and permlevel == 0 else 0,
+		"write": 1 if write else 0,
+		"create": 1 if create else 0,
+		"delete": 1 if delete else 0,
+	}
+	if permlevel:
+		p["permlevel"] = permlevel
+	return p
+
+
+def master_perms():
+	"""Configuration masters: admins manage, all staff read."""
+	return [perm(SM, 1, 1, 1), perm(ADMIN, 1, 1, 1)] + [perm(r) for r in ALL_STAFF]
+
+
+def single_perms():
+	return [
+		{"role": SM, "read": 1, "write": 1, "create": 1, "print": 1, "email": 1, "share": 1},
+		{"role": ADMIN, "read": 1, "write": 1, "create": 1, "print": 1, "email": 1, "share": 1},
+		{"role": MGMT, "read": 1},
+	]
+
+
+# ---------------------------------------------------------------- field DSL
+_counter = {"sb": 0, "cb": 0, "tb": 0}
+
+
+def f(fieldname, fieldtype, label=None, options=None, **kw):
+	d = {"fieldname": fieldname, "fieldtype": fieldtype}
+	if label:
+		d["label"] = label
+	if options is not None:
+		d["options"] = options
+	for k, v in kw.items():
+		if isinstance(v, bool):
+			v = 1 if v else 0
+		d[k] = v
+	return d
+
+
+def sb(label=None, **kw):
+	_counter["sb"] += 1
+	return f(f"section_break_{_counter['sb']}", "Section Break", label, **kw)
+
+
+def cb():
+	_counter["cb"] += 1
+	return f(f"column_break_{_counter['cb']}", "Column Break")
+
+
+def tab(label):
+	_counter["tb"] += 1
+	return f(f"tab_break_{_counter['tb']}", "Tab Break", label)
+
+
+WEEKDAYS = "Monday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday"
+
+
+def doctype(name, fields, *, autoname=None, istable=False, issingle=False, perms=None, title_field=None,
+            search_fields=None, sort_field="modified", sort_order="DESC", track_changes=True, quick_entry=False,
+            description=None, naming_rule=None, show_title_field_in_link=False):
+	d = {
+		"actions": [],
+		"allow_rename": 0,
+		"creation": CREATED,
+		"doctype": "DocType",
+		"editable_grid": 1 if istable else 0,
+		"engine": "InnoDB",
+		"field_order": [x["fieldname"] for x in fields],
+		"fields": fields,
+		"index_web_pages_for_search": 0,
+		"links": [],
+		"modified": MODIFIED,
+		"modified_by": "Administrator",
+		"module": MODULE,
+		"name": name,
+		"owner": "Administrator",
+		"permissions": [] if istable else (perms if perms is not None else master_perms()),
+		"sort_field": sort_field,
+		"sort_order": sort_order,
+		"states": [],
+	}
+	if istable:
+		d["istable"] = 1
+	else:
+		d["track_changes"] = 1 if track_changes else 0
+	if issingle:
+		d["issingle"] = 1
+	if autoname:
+		d["autoname"] = autoname
+		if naming_rule:
+			d["naming_rule"] = naming_rule
+		elif autoname.startswith("field:"):
+			d["naming_rule"] = "By fieldname"
+		elif autoname.startswith("format:"):
+			d["naming_rule"] = "Expression"
+		elif autoname == "hash":
+			d["naming_rule"] = "Random"
+	if title_field:
+		d["title_field"] = title_field
+		if show_title_field_in_link:
+			d["show_title_field_in_link"] = 1
+	if search_fields:
+		d["search_fields"] = search_fields
+	if quick_entry:
+		d["quick_entry"] = 1
+	if description:
+		d["description"] = description
+	return d
+
+
+# ---------------------------------------------------------------- specs
+SPECS = []
+
+# ---- Working calendar (child tables first)
+SPECS.append(doctype("Helpdesk Calendar Working Hours", [
+	f("weekday", "Select", "Weekday", WEEKDAYS, reqd=True, in_list_view=True),
+	f("start_time", "Time", "Start Time", reqd=True, in_list_view=True, default="09:00:00"),
+	f("end_time", "Time", "End Time", reqd=True, in_list_view=True, default="17:00:00"),
+], istable=True))
+
+SPECS.append(doctype("Helpdesk Calendar Break", [
+	f("weekday", "Select", "Applies To", "All Days\n" + WEEKDAYS, reqd=True, in_list_view=True, default="All Days"),
+	f("start_time", "Time", "Start Time", reqd=True, in_list_view=True),
+	f("end_time", "Time", "End Time", reqd=True, in_list_view=True),
+	f("description", "Data", "Description", in_list_view=True),
+], istable=True))
+
+SPECS.append(doctype("Helpdesk Calendar Holiday", [
+	f("holiday_date", "Date", "Date", reqd=True, in_list_view=True),
+	f("description", "Data", "Description", in_list_view=True),
+], istable=True))
+
+SPECS.append(doctype("Helpdesk Calendar Special Day", [
+	f("work_date", "Date", "Date", reqd=True, in_list_view=True),
+	f("start_time", "Time", "Start Time", reqd=True, in_list_view=True, default="09:00:00"),
+	f("end_time", "Time", "End Time", reqd=True, in_list_view=True, default="17:00:00"),
+	f("description", "Data", "Description", in_list_view=True),
+], istable=True))
+
+SPECS.append(doctype("Helpdesk Calendar Override", [
+	f("from_date", "Date", "From Date", reqd=True, in_list_view=True),
+	f("to_date", "Date", "To Date", reqd=True, in_list_view=True),
+	f("is_closed", "Check", "Closed (no working time)", in_list_view=True, default="0"),
+	f("start_time", "Time", "Start Time", in_list_view=True, depends_on="eval:!doc.is_closed", mandatory_depends_on="eval:!doc.is_closed"),
+	f("end_time", "Time", "End Time", in_list_view=True, depends_on="eval:!doc.is_closed", mandatory_depends_on="eval:!doc.is_closed"),
+	f("description", "Data", "Description"),
+], istable=True))
+
+SPECS.append(doctype("Helpdesk Working Calendar", [
+	f("calendar_name", "Data", "Calendar Name", reqd=True, unique=True, in_list_view=True),
+	f("is_default", "Check", "Default Organisation Calendar", default="0", in_list_view=True),
+	cb(),
+	f("time_zone", "Data", "Time Zone", reqd=True, default="Asia/Kolkata"),
+	f("enabled", "Check", "Enabled", default="1"),
+	sb("Weekly Working Hours", description="Working windows per weekday. Days with no row are non-working."),
+	f("working_hours", "Table", "Working Hours", "Helpdesk Calendar Working Hours"),
+	sb("Breaks", description="Lunch or other breaks deducted from working time (none by default)."),
+	f("breaks", "Table", "Breaks", "Helpdesk Calendar Break"),
+	sb("Holidays"),
+	f("holidays", "Table", "Holidays", "Helpdesk Calendar Holiday"),
+	sb("Special Working Days", description="Working windows on days that are normally non-working."),
+	f("special_days", "Table", "Special Working Days", "Helpdesk Calendar Special Day"),
+	sb("Temporary Changes", description="Date ranges with different hours, or closed. Later rows win."),
+	f("overrides", "Table", "Overrides", "Helpdesk Calendar Override"),
+], autoname="field:calendar_name", sort_field="calendar_name", sort_order="ASC"))
+
+# ---- Departments
+SPECS.append(doctype("Helpdesk Department Member", [
+	f("user", "Link", "User", "User", reqd=True, in_list_view=True),
+	f("full_name", "Data", "Full Name", fetch_from="user.full_name", read_only=True, in_list_view=True),
+	f("member_role", "Select", "Role in Department", "Agent\nCoordinator\nHead\nApprover\nMember", reqd=True, in_list_view=True, default="Agent"),
+], istable=True))
+
+SPECS.append(doctype("Helpdesk Department", [
+	f("department_name", "Data", "Department Name", reqd=True, unique=True, in_list_view=True),
+	f("department_code", "Data", "Code", in_list_view=True),
+	f("is_service_department", "Check", "Service Department", default="0", in_list_view=True, in_standard_filter=True,
+	  description="Departments that receive and process tickets (IT, Civil, Maintenance, Printing, Media, Payments)."),
+	f("disabled", "Check", "Disabled", default="0"),
+	cb(),
+	f("hd_team", "Link", "Helpdesk Team", "HD Team", depends_on="is_service_department",
+	  description="Helpdesk team that receives this department's tickets."),
+	f("calendar", "Link", "Working Calendar", "Helpdesk Working Calendar",
+	  description="Leave empty to use the organisation default calendar."),
+	f("is_financial", "Check", "Handles Financial Information", default="0",
+	  description="Restricts financial fields of this department's records to Helpdesk Finance."),
+	sb("Responsibility"),
+	f("department_head", "Link", "Department Head", "User"),
+	f("head_name", "Data", "Head Name", fetch_from="department_head.full_name", read_only=True),
+	cb(),
+	f("coordinator", "Link", "Primary Coordinator", "User"),
+	f("coordinator_name", "Data", "Coordinator Name", fetch_from="coordinator.full_name", read_only=True),
+	sb("Members"),
+	f("members", "Table", "Members", "Helpdesk Department Member"),
+	sb("Department SLA Targets (working hours)", depends_on="is_service_department",
+	   description="Defaults for this department; Helpdesk SLA Rules can override per priority/category."),
+	f("acceptance_sla_hours", "Float", "Transfer Acceptance Target", default="4"),
+	f("queue_sla_hours", "Float", "Queue Waiting Target", default="8"),
+	cb(),
+	f("processing_sla_hours", "Float", "Processing Target", default="16"),
+	f("handover_sla_hours", "Float", "Handover Acceptance Target", default="4"),
+], autoname="field:department_name", sort_field="department_name", sort_order="ASC", search_fields="department_code"))
+
+# ---- Employee profile
+SPECS.append(doctype("Helpdesk Employee Profile", [
+	f("employee_id", "Data", "Employee ID", reqd=True, unique=True, in_list_view=True),
+	f("user", "Link", "User", "User", reqd=True, unique=True, in_list_view=True, search_index=True),
+	f("full_name", "Data", "Full Name", fetch_from="user.full_name", fetch_if_empty=True, in_list_view=True),
+	cb(),
+	f("department", "Link", "Department", "Helpdesk Department", reqd=True, in_list_view=True, in_standard_filter=True, search_index=True),
+	f("designation", "Data", "Designation"),
+	f("phone", "Data", "Phone", options="Phone"),
+	f("is_active", "Check", "Active", default="1", in_standard_filter=True),
+], autoname="field:employee_id", title_field="full_name", show_title_field_in_link=True,
+	search_fields="full_name,user,department", sort_field="employee_id", sort_order="ASC"))
+
+# ---- Service categories
+SPECS.append(doctype("Helpdesk Category Route Step", [
+	f("department", "Link", "Department", "Helpdesk Department", reqd=True, in_list_view=True),
+	f("stage_type", "Select", "Stage Type",
+	  "Processing\nQuality Check\nApproval\nRequester Confirmation\nHandover\nProduction\nDesign", default="Processing",
+	  in_list_view=True),
+	f("is_mandatory", "Check", "Mandatory", default="1", in_list_view=True),
+], istable=True))
+
+SPECS.append(doctype("Helpdesk Service Category", [
+	f("category_name", "Data", "Category Name", reqd=True, unique=True, in_list_view=True),
+	f("parent_category", "Link", "Parent Category", "Helpdesk Service Category", in_list_view=True, in_standard_filter=True,
+	  description="Set for a subcategory."),
+	f("is_group", "Check", "Is Category Group", default="0"),
+	cb(),
+	f("service_department", "Link", "Service Department", "Helpdesk Department", in_list_view=True, in_standard_filter=True),
+	f("default_priority", "Link", "Default Priority", "HD Ticket Priority"),
+	f("hd_ticket_type", "Link", "Helpdesk Ticket Type", "HD Ticket Type"),
+	f("disabled", "Check", "Disabled", default="0"),
+	sb("Workflow"),
+	f("default_route", "Table", "Default Department Route", "Helpdesk Category Route Step",
+	  description="Ordered departments a ticket of this category normally passes through."),
+	f("requires_approval", "Check", "Requires Approval", default="0"),
+	f("approval_type", "Select", "Approval Type", "\nFinancial\nPurchase\nTechnical\nAdministrative\nManagement",
+	  depends_on="requires_approval"),
+	f("description", "Small Text", "Description"),
+], autoname="field:category_name", sort_field="category_name", sort_order="ASC"))
+
+# ---- SLA rules
+SPECS.append(doctype("Helpdesk SLA Rule", [
+	f("rule_name", "Data", "Rule Name", reqd=True, unique=True, in_list_view=True),
+	f("enabled", "Check", "Enabled", default="1", in_list_view=True),
+	cb(),
+	f("description", "Small Text", "Description"),
+	sb("Applies To", description="Empty means 'any'. The most specific enabled rule wins (category > department > priority)."),
+	f("priority", "Link", "Priority", "HD Ticket Priority", in_list_view=True, in_standard_filter=True),
+	cb(),
+	f("service_department", "Link", "Service Department", "Helpdesk Department", in_list_view=True, in_standard_filter=True),
+	cb(),
+	f("category", "Link", "Category", "Helpdesk Service Category", in_standard_filter=True),
+	sb("Targets (working hours)"),
+	f("first_response_hours", "Float", "First Response", default="4"),
+	f("resolution_hours", "Float", "Resolution", default="24"),
+	f("acceptance_hours", "Float", "Department Acceptance",
+	  description="Empty or 0 = use the department's target."),
+	f("processing_hours", "Float", "Department Processing",
+	  description="Empty or 0 = use the department's target."),
+	cb(),
+	f("approval_hours", "Float", "Approval Decision", default="4"),
+	f("clarification_hours", "Float", "Requester Clarification Response", default="8"),
+	f("final_handover_hours", "Float", "Final Handover / Requester Confirmation", default="8"),
+	f("warning_percent", "Percent", "Warn At (% of target elapsed)", default="80"),
+], autoname="field:rule_name", sort_field="rule_name", sort_order="ASC"))
+
+# ---- Settings (single)
+SPECS.append(doctype("Helpdesk Service Desk Settings", [
+	f("default_calendar", "Link", "Default Working Calendar", "Helpdesk Working Calendar"),
+	f("default_sla_rule", "Link", "Fallback SLA Rule", "Helpdesk SLA Rule"),
+	cb(),
+	f("pause_sla_on_clarification", "Check", "Pause Department SLA While Waiting For Requester", default="1"),
+	f("pause_sla_on_approval", "Check", "Pause Department SLA While Waiting For Approval", default="1"),
+	f("pause_sla_on_vendor", "Check", "Pause Department SLA While Waiting For Vendor / Material", default="0"),
+	sb("Reminders & Alerts"),
+	f("reminder_before_due_hours", "Float", "Reminder Before Due (working hours)", default="1"),
+	f("no_update_alert_hours", "Float", "Flag Tickets With No Update After (working hours)", default="16"),
+	cb(),
+	f("rework_alert_count", "Int", "Flag Repeated Returns / Transfers At Count", default="2"),
+	f("escalation_enabled", "Check", "Escalations Enabled", default="1"),
+	sb("Performance Targets"),
+	f("target_sla_compliance", "Percent", "SLA Compliance Target", default="95"),
+	f("target_first_response", "Percent", "First Response Compliance Target", default="95"),
+	cb(),
+	f("target_reopen_percent", "Percent", "Reopened Tickets Below", default="5"),
+	f("target_satisfaction", "Float", "Requester Satisfaction Target (out of 5)", default="4.5"),
+], issingle=True, perms=single_perms()))
+
+
+# ---------------------------------------------------------------- emit
+def scrub(name: str) -> str:
+	return name.replace(" ", "_").replace("-", "_").lower()
+
+
+def classname(name: str) -> str:
+	return name.replace(" ", "").replace("-", "")  # same rule as frappe.model.base_document
+
+
+def controller(name: str) -> str:
+	return (
+		"# Copyright (c) 2026, SIBBC and contributors\n"
+		"# For license information, please see license.txt\n\n"
+		"from frappe.model.document import Document\n\n\n"
+		f"class {classname(name)}(Document):\n"
+		"\tpass\n"
+	)
+
+
+def add(tar: tarfile.TarFile, path: str, text: str):
+	data = text.encode()
+	info = tarfile.TarInfo(path)
+	info.size = len(data)
+	info.mode = 0o644
+	info.mtime = 0
+	tar.addfile(info, io.BytesIO(data))
+
+
+def main():
+	buf = sys.stdout.buffer
+	with tarfile.open(fileobj=buf, mode="w|") as tar:
+		for spec in SPECS:
+			s = scrub(spec["name"])
+			base = f"{APP}/service_desk/doctype/{s}"
+			add(tar, f"{base}/__init__.py", "")
+			add(tar, f"{base}/{s}.json", json.dumps(spec, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+			add(tar, f"{base}/{s}.py", controller(spec["name"]))
+
+
+if __name__ == "__main__":
+	main()
