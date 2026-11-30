@@ -5,6 +5,9 @@ The new site lives in the **existing** `~/helpdesk-bench` (same processes, ports
 `onlinesupport.sibbc.org`, or any existing nginx file. Read each file before running it.
 Copies of these files are placed on the server in `~/helpdesk-admin/erp/`.
 
+**Shortcut:** `bash ~/helpdesk-admin/erp/setup-erp-site.sh` performs steps 2–6 in one go (re-runnable);
+it asks only for your sudo password and the new site's Administrator password.
+
 | # | Task | File / command | Who |
 |---|------|----------------|-----|
 | 1 | DNS A record `erp.sibbc.org` -> `14.98.31.75` (same IP as `onlinesupport.sibbc.org`) | DNS panel | DNS admin |
