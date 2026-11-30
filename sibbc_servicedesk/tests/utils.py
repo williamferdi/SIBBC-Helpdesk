@@ -29,16 +29,17 @@ class ServiceDeskTestCase(FrappeTestCase):
 		frappe.flags.mute_emails = True
 		cls._commit_patch = patch.object(frappe.db, "commit", lambda *a, **k: None)
 		cls._commit_patch.start()
+		# class cleanups run even when a subclass's setUpClass fails (tearDownClass would not)
+		cls.addClassCleanup(cls._sd_cleanup)
 
 	@classmethod
-	def tearDownClass(cls):
+	def _sd_cleanup(cls):
 		cls._commit_patch.stop()
 		frappe.db.rollback()
 		frappe.set_user("Administrator")
 		purge_test_data()
 		frappe.db.commit()
 		frappe.flags.mute_emails = False
-		super().tearDownClass()
 
 
 def purge_test_data(

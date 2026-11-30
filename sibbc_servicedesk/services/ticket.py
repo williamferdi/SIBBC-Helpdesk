@@ -15,6 +15,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, get_datetime, now_datetime
 
+from helpdesk.utils import is_agent
+
 from sibbc_servicedesk.engine.calendar_loader import due_after, minutes_between, net_minutes
 from sibbc_servicedesk.service_desk.doctype.helpdesk_sla_rule.helpdesk_sla_rule import find_rule
 from sibbc_servicedesk.services import closure, notify, timers
@@ -26,13 +28,35 @@ RESOLVED = "Resolved"
 # ------------------------------------------------------------------ doc_events
 
 
+ROUTING_FIELDS = ("agent_group", "priority", "ticket_type")
+
+
 def before_insert(doc, method=None):
+	portal = not is_agent()
+	if portal:
+		strip_customer_supplied_fields(doc)
 	doc.sd_registered_on = now_datetime()
 	set_requester(doc)
 	apply_category(doc)
 	route_to_department(doc, force=False)
 	apply_sla_rule(doc)
 	doc.sd_operational_stage = doc.sd_operational_stage or "New"
+	if portal:
+		# Helpdesk resets fields a customer may not write right after this hook; keep our routing
+		keep = list(doc.flags.get("ignore_permlevel_for_fields") or [])
+		doc.flags.ignore_permlevel_for_fields = keep + [f for f in ROUTING_FIELDS if doc.get(f) and f not in keep]
+
+
+def strip_customer_supplied_fields(doc):
+	"""A requester (portal / API) may only fill the fields the ticket template opens to them;
+	routing, SLA and Service Desk values are always computed server-side."""
+	writable = {row.fieldname for row in doc.customer_writable_rows()}
+	for df in doc.meta.fields:
+		if df.fieldname.startswith("sd_") and df.fieldname not in writable:
+			doc.set(df.fieldname, None)
+	for field in ROUTING_FIELDS:
+		if field not in writable:
+			doc.set(field, None)
 
 
 def after_insert(doc, method=None):
