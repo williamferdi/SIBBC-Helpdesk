@@ -69,6 +69,8 @@ class TestFinalAcceptance(ServiceDeskTestCase):
 		self.assertEqual(t.sd_confirmation_minutes, 210)
 		# Mon 09:00 -> Thu 10:00 = 25 working hours, minus 4 h of requester / approval waiting
 		self.assertEqual((t.sd_resolution_minutes, t.sd_excluded_wait_minutes, t.sd_resolution_sla), (1260, 240, "Met"))
+		# requester feedback captured on confirmation (5/5, stored by Helpdesk as 0-1)
+		self.assertEqual((t.feedback_rating, t.feedback_extra), (1.0, "Excellent posters, delivered as agreed."))
 
 	def test_delays_and_escalation(self):
 		delays = {

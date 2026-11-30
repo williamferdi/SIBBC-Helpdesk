@@ -197,7 +197,7 @@ def build(people: dict, subject: str) -> frappe._dict:
 	out.activities = [draft.name, final.name, prints.name]
 
 	with as_user(people["requester"]), clock(at(THU, 10)):
-		api.confirm_completion(ticket.name)
+		api.confirm_completion(ticket.name, rating=5, comment="Excellent posters, delivered as agreed.")
 	return out
 
 

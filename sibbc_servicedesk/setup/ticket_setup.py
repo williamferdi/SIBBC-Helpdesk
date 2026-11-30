@@ -315,9 +315,17 @@ function setupForm({ doc, call, createToast }) {
         label: "Confirm completion",
         variant: "solid",
         onClick: async () => {
-          if (!window.confirm("Confirm that this request has been completed to your satisfaction?")) return;
+          if (!window.confirm("Confirm that this request has been completed?")) return;
+          const answer = window.prompt("How satisfied are you? Rate from 1 (poor) to 5 (excellent):", "5");
+          if (answer === null) return;
+          const rating = parseInt(answer, 10);
+          if (!(rating >= 1 && rating <= 5)) {
+            if (createToast) createToast({ message: "Please enter a number from 1 to 5", type: "error" });
+            return;
+          }
+          const comment = window.prompt("Any comments for the team? (optional)", "") || "";
           try {
-            await call("sibbc_servicedesk.api.confirm_completion", { ticket: doc.name });
+            await call("sibbc_servicedesk.api.confirm_completion", { ticket: doc.name, rating, comment });
             window.location.reload();
           } catch (e) {
             const msg = (e && e.messages && e.messages[0]) || "Could not confirm";

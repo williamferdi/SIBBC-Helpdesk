@@ -83,11 +83,11 @@ def workflow_do(ticket: str, action: str, **kwargs) -> str:
 
 
 @frappe.whitelist()
-def confirm_completion(ticket: str) -> str:
-	"""Requester confirms the delivered service (portal button); resolves the ticket."""
+def confirm_completion(ticket: str, rating: int | None = None, comment: str | None = None) -> str:
+	"""Requester confirms the delivered service (portal button) with a 1-5 rating; resolves the ticket."""
 	from sibbc_servicedesk.services import stage
 
-	return stage.confirm_completion(ticket).status
+	return stage.confirm_completion(ticket, rating, comment).status
 
 
 @frappe.whitelist()

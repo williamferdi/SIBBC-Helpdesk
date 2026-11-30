@@ -550,7 +550,8 @@ def request_confirmation(ticket: str, remarks: str | None = None):
 	return doc
 
 
-def confirm_completion(ticket: str):
+def confirm_completion(ticket: str, rating: int | None = None, comment: str | None = None):
+	"""Requester confirms delivery (with their satisfaction rating 1-5, spec §4 requester feedback)."""
 	doc = frappe.get_doc("HD Ticket", ticket)
 	user = frappe.session.user
 	is_requester = bool(doc.raised_by) and user == doc.raised_by
@@ -559,6 +560,15 @@ def confirm_completion(ticket: str):
 		authz.require(False, _("Only the requester can confirm completion"))
 	if doc.status != "Awaiting Confirmation":
 		frappe.throw(_("Ticket {0} is not awaiting confirmation").format(ticket))
+	if rating not in (None, ""):
+		rating = cint(rating)
+		if not 1 <= rating <= 5:
+			frappe.throw(_("Rating must be between 1 and 5"))
+		doc.feedback_rating = rating / 5.0  # Helpdesk stores ratings as 0-1
+		if comment:
+			doc.feedback_extra = comment
+	elif is_requester and frappe.db.get_single_value("HD Settings", "is_feedback_mandatory"):
+		frappe.throw(_("Please rate the service from 1 to 5 when confirming"))
 	now = now_datetime()
 	doc.sd_confirmed_on = now
 	doc.sd_confirmation_minutes = minutes_between(doc.sd_delivered_on, now, department=dept) if doc.sd_delivered_on else 0
