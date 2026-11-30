@@ -11,6 +11,7 @@ Custom Frappe app for **erp.sibbc.org**: a centralized multi-department Helpdesk
 - `sibbc_servicedesk/setup/install.py` — idempotent, create-only seeding (roles, calendar,
   departments + HD Teams, SLA rules, categories, settings).
 - `deploy/admin/` — steps that need DNS/sudo/MariaDB root (site creation, nginx, TLS).
+- `docs/` — installation, administrator and user guides, technical documentation, test report, operations.
 
 ## Tests
 

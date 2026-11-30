@@ -9,7 +9,7 @@ Centralized multi-department Helpdesk, workflow, SLA and performance monitoring 
 | [ADMIN_GUIDE.md](ADMIN_GUIDE.md) | Helpdesk administrator | Departments, people, calendar, SLAs, escalations, permissions, e-mail |
 | [USER_GUIDE.md](USER_GUIDE.md) | Requesters, agents, coordinators, approvers, management | Day-to-day use per role |
 | [TECHNICAL.md](TECHNICAL.md) | Developers | Architecture, data model, timing definitions, engine, hooks, reports |
-| [TEST_REPORT.md](TEST_REPORT.md) | Project owner / QA | Test cases, results, spec §19 / §20 traceability, load test |
+| [TEST_REPORT.md](TEST_REPORT.md) | Project owner / QA | 86 tests (all passing), spec §19 / §20 traceability, load test, defects fixed |
 | [OPERATIONS.md](OPERATIONS.md) | Server administrator | Backup, recovery, monitoring, maintenance, troubleshooting |
 
 Specification: *Master Development Specification — Centralized Multi-Department Helpdesk,
