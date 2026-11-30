@@ -11,7 +11,7 @@ from datetime import datetime
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from sibbc_servicedesk.tests.utils import ServiceDeskTestCase
 
 from sibbc_servicedesk import api
 from sibbc_servicedesk.services import activity as act
@@ -65,7 +65,7 @@ def stage_doc(name):
 	return frappe.get_doc(STAGE, name)
 
 
-class TestWorkflowStages(FrappeTestCase):
+class TestWorkflowStages(ServiceDeskTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

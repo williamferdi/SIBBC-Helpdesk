@@ -11,7 +11,7 @@ from datetime import datetime
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from sibbc_servicedesk.tests.utils import ServiceDeskTestCase
 
 from sibbc_servicedesk.services import approval as apr
 from sibbc_servicedesk.services import clarification as clr
@@ -82,7 +82,7 @@ def ask(ticket, moment, text="Which size do you need?"):
 		).insert()
 
 
-class TestApprovalsAndClarifications(FrappeTestCase):
+class TestApprovalsAndClarifications(ServiceDeskTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

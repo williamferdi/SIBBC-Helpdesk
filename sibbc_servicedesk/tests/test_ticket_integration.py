@@ -7,7 +7,7 @@ bench --site erp.sibbc.org run-tests --module sibbc_servicedesk.tests.test_ticke
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from sibbc_servicedesk.tests.utils import ServiceDeskTestCase
 from frappe.utils import get_datetime
 
 from sibbc_servicedesk import api
@@ -70,7 +70,7 @@ def finish_current_stage(ticket: str):
 	svc.complete(stage.name)
 
 
-class TestTicketIntegration(FrappeTestCase):
+class TestTicketIntegration(ServiceDeskTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
