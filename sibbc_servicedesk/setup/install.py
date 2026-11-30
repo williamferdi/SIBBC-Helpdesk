@@ -116,7 +116,10 @@ def ensure_calendar():
 def ensure_departments():
 	for name, code, financial in SERVICE_DEPARTMENTS:
 		if not frappe.db.exists("HD Team", name):
-			frappe.get_doc({"doctype": "HD Team", "team_name": name}).insert(ignore_permissions=True)
+			# Helpdesk makes `users` mandatory; teams start empty and admins add real agents.
+			frappe.get_doc({"doctype": "HD Team", "team_name": name}).insert(
+				ignore_permissions=True, ignore_mandatory=True
+			)
 		if frappe.db.exists("Helpdesk Department", name):
 			continue
 		frappe.get_doc(
