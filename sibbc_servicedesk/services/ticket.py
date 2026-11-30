@@ -187,15 +187,19 @@ def resolution_metrics(doc, before) -> dict:
 	now = now_datetime()
 	if doc.status_category == RESOLVED:
 		if not was_resolved or not doc.sd_resolved_on:
-			resolved_on = doc.resolution_date or now
+			resolved_on = now
 			base = doc.sd_registered_on or doc.creation
 			gross = minutes_between(base, resolved_on, department=doc.sd_service_department)
 			# requester / approval / vendor waits excluded per settings; overlaps counted once
 			pauses = timers.paired_intervals({"ticket": doc.name, "scope": "Stage"}, reasons=timers.excluded_reasons())
 			minutes = net_minutes(base, resolved_on, pauses, department=doc.sd_service_department)
 			updates["sd_excluded_wait_minutes"] = round(max(0.0, gross - minutes), 2)
+			# SLA judged on net working time, so configured pauses really pause the SLA (spec §7.4)
 			state = None
-			if doc.sd_resolution_due:
+			target = flt(frappe.db.get_value("Helpdesk SLA Rule", doc.sd_sla_rule, "resolution_hours")) if doc.sd_sla_rule else 0
+			if target:
+				state = "Met" if minutes <= target * 60 else "Breached"
+			elif doc.sd_resolution_due:
 				state = "Met" if get_datetime(resolved_on) <= get_datetime(doc.sd_resolution_due) else "Breached"
 			updates.update(
 				sd_resolved_on=resolved_on,

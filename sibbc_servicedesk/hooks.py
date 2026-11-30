@@ -40,4 +40,31 @@ scheduler_events = {
 	},
 }
 
-# Later phases add: permission_query_conditions / has_permission.
+
+
+# Document-level scope (spec §16): which records of these DocTypes a user may see.
+permission_query_conditions = {
+	"Helpdesk Department Workflow Stage": "sibbc_servicedesk.permissions.query_helpdesk_department_workflow_stage",
+	"Helpdesk Department Handover Log": "sibbc_servicedesk.permissions.query_helpdesk_department_handover_log",
+	"Helpdesk Activity Log": "sibbc_servicedesk.permissions.query_helpdesk_activity_log",
+	"Helpdesk Delay Log": "sibbc_servicedesk.permissions.query_helpdesk_delay_log",
+	"Helpdesk Approval Log": "sibbc_servicedesk.permissions.query_helpdesk_approval_log",
+	"Helpdesk Clarification Log": "sibbc_servicedesk.permissions.query_helpdesk_clarification_log",
+	"Helpdesk Timer Event": "sibbc_servicedesk.permissions.query_helpdesk_timer_event",
+	"Helpdesk Escalation Log": "sibbc_servicedesk.permissions.query_helpdesk_escalation_log",
+	"Helpdesk Ticket Reopen Log": "sibbc_servicedesk.permissions.query_helpdesk_ticket_reopen_log",
+	"Helpdesk Closure Exception": "sibbc_servicedesk.permissions.query_helpdesk_closure_exception",
+}
+
+has_permission = {
+	"Helpdesk Department Workflow Stage": "sibbc_servicedesk.permissions.perm_helpdesk_department_workflow_stage",
+	"Helpdesk Department Handover Log": "sibbc_servicedesk.permissions.perm_helpdesk_department_handover_log",
+	"Helpdesk Activity Log": "sibbc_servicedesk.permissions.perm_helpdesk_activity_log",
+	"Helpdesk Delay Log": "sibbc_servicedesk.permissions.perm_helpdesk_delay_log",
+	"Helpdesk Approval Log": "sibbc_servicedesk.permissions.perm_helpdesk_approval_log",
+	"Helpdesk Clarification Log": "sibbc_servicedesk.permissions.perm_helpdesk_clarification_log",
+	"Helpdesk Timer Event": "sibbc_servicedesk.permissions.perm_helpdesk_timer_event",
+	"Helpdesk Escalation Log": "sibbc_servicedesk.permissions.perm_helpdesk_escalation_log",
+	"Helpdesk Ticket Reopen Log": "sibbc_servicedesk.permissions.perm_helpdesk_ticket_reopen_log",
+	"Helpdesk Closure Exception": "sibbc_servicedesk.permissions.perm_helpdesk_closure_exception",
+}

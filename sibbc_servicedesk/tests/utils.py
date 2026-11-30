@@ -41,12 +41,18 @@ class ServiceDeskTestCase(FrappeTestCase):
 		super().tearDownClass()
 
 
-def purge_test_data(verbose: bool = False) -> dict:
+def purge_test_data(
+	verbose: bool = False,
+	user_prefix: str = TEST_USER_PREFIX,
+	subject_prefix: str = TEST_TICKET_PREFIX,
+	departments: tuple = (TEST_DEPARTMENT,),
+	employee_ids: tuple = TEST_EMPLOYEE_IDS,
+) -> dict:
 	"""Delete test tickets, everything linked to them, and the test users / masters."""
 	frappe.set_user("Administrator")
 	counts: dict[str, int] = {}
-	tickets = frappe.get_all("HD Ticket", {"subject": ["like", f"{TEST_TICKET_PREFIX}%"]}, pluck="name")
-	users = frappe.get_all("User", {"name": ["like", f"{TEST_USER_PREFIX}%"]}, pluck="name")
+	tickets = frappe.get_all("HD Ticket", {"subject": ["like", f"{subject_prefix}%"]}, pluck="name")
+	users = frappe.get_all("User", {"name": ["like", f"{user_prefix}%"]}, pluck="name")
 
 	if tickets:
 		# every Link field pointing at HD Ticket (standard and custom)
@@ -110,13 +116,14 @@ def purge_test_data(verbose: bool = False) -> dict:
 			team.flags.ignore_mandatory = True
 			team.save()
 			counts["HD Team (restored)"] = counts.get("HD Team (restored)", 0) + 1
-	for employee_id in TEST_EMPLOYEE_IDS:
+	for employee_id in employee_ids:
 		if frappe.db.exists("Helpdesk Employee Profile", employee_id):
 			frappe.delete_doc("Helpdesk Employee Profile", employee_id, force=True, ignore_permissions=True)
 			counts["Helpdesk Employee Profile"] = counts.get("Helpdesk Employee Profile", 0) + 1
-	if frappe.db.exists("Helpdesk Department", TEST_DEPARTMENT):
-		frappe.delete_doc("Helpdesk Department", TEST_DEPARTMENT, force=True, ignore_permissions=True)
-		counts["Helpdesk Department"] = 1
+	for department in departments:
+		if frappe.db.exists("Helpdesk Department", department):
+			frappe.delete_doc("Helpdesk Department", department, force=True, ignore_permissions=True)
+			counts["Helpdesk Department"] = counts.get("Helpdesk Department", 0) + 1
 	for user in users:
 		if frappe.db.exists("HD Agent", {"user": user}):
 			frappe.delete_doc("HD Agent", frappe.db.get_value("HD Agent", {"user": user}), force=True, ignore_permissions=True)
@@ -129,7 +136,7 @@ def purge_test_data(verbose: bool = False) -> dict:
 	# e-mail queued to test addresses
 	queued = frappe.get_all(
 		"Email Queue Recipient",
-		{"recipient": ["like", f"{TEST_USER_PREFIX}%"]},
+		{"recipient": ["like", f"{user_prefix}%"]},
 		pluck="parent",
 	)
 	if queued:

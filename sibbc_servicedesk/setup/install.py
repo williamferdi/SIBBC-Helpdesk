@@ -97,6 +97,29 @@ def seed():
 
 	disable_empty_ticket_rules()
 	ensure_escalation_rules()
+	ensure_indexes()
+
+
+# Composite indexes for the hot lookups (escalation engine, pause pairing, dashboards).
+INDEXES = (
+	("Helpdesk Timer Event", ("reference_doctype", "reference_name"), "sd_timer_reference"),
+	("Helpdesk Timer Event", ("stage", "scope", "event_on"), "sd_timer_stage_scope"),
+	("Helpdesk Delay Log", ("reference_doctype", "reference_name"), "sd_delay_reference"),
+	("Helpdesk Delay Log", ("status", "source", "source_rule"), "sd_delay_open_source"),
+	("Helpdesk Escalation Log", ("rule", "reference_doctype", "reference_name"), "sd_escalation_rule_ref"),
+	("Helpdesk Department Handover Log", ("to_department", "status"), "sd_handover_dept_status"),
+	("Helpdesk Department Workflow Stage", ("department", "status"), "sd_stage_dept_status"),
+	("Helpdesk Approval Log", ("status", "due_on"), "sd_approval_status_due"),
+	("Helpdesk Clarification Log", ("status", "due_on"), "sd_clarification_status_due"),
+	("HD Ticket", ("status_category", "sd_service_department"), "sd_ticket_open_dept"),
+	("HD Ticket", ("sd_registered_on",), "sd_ticket_registered_on"),
+)
+
+
+def ensure_indexes():
+	for doctype, fields, name in INDEXES:
+		if not frappe.db.sql(f"show index from `tab{doctype}` where Key_name = %s", name):
+			frappe.db.add_index(doctype, list(fields), index_name=name)
 
 
 # name, trigger, offset h, repeat h, level, notify flags, delay log
