@@ -126,7 +126,7 @@ def _close(doc, status: str, remarks: str | None):
 	doc.status = status
 	doc.decided_on = now_datetime()
 	_save(doc)
-	waits.resume_for(doc, REASON)
+	waits.resume_for(doc, REASON, at=doc.decided_on)
 	ticket_state.apply_waiting_status(doc.ticket)
 
 

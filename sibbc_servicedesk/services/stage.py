@@ -345,7 +345,7 @@ def hold(stage, reason: str = "Manual Hold", remarks: str | None = None, delay_c
 	return stage
 
 
-def resume(stage, reason: str = "Manual Hold", reference=None):
+def resume(stage, reason: str = "Manual Hold", reference=None, at=None):
 	"""End the pause for this reason/source; the stage runs again when no pause is left open."""
 	stage = get_stage(stage)
 	if reference is None:
@@ -355,7 +355,7 @@ def resume(stage, reason: str = "Manual Hold", reference=None):
 		(k[0], k[1]) for k in timers.open_pause_keys(timers.stage_filters(stage.name))
 	}:
 		return stage  # nothing open for this source (e.g. the stage was returned meanwhile)
-	now = now_datetime()
+	now = at or now_datetime()  # a response recorded later still resumes at the moment it arrived
 	if reference is None:
 		# A person resuming ends every manual hold; clarification/approval pauses end with their source.
 		open_keys = timers.open_pause_keys(timers.stage_filters(stage.name))

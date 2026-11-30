@@ -135,7 +135,7 @@ def record_response(clarification, response: str, at=None, communication: str | 
 	doc.response = cstr(response)[:10000]
 	doc.response_communication = communication
 	_save(doc)
-	waits.resume_for(doc, REASON)
+	waits.resume_for(doc, REASON, at=doc.response_on)
 	if apply_status:
 		ticket_state.apply_waiting_status(doc.ticket)
 	else:

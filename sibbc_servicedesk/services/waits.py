@@ -53,7 +53,8 @@ def pause_for(source, reason: str, remarks: str | None = None, delay_category: s
 	delay.insert()
 
 
-def resume_for(source, reason: str):
+def resume_for(source, reason: str, at=None):
+	"""End the wait at ``at`` (the moment of the answer / decision; default now)."""
 	filters = {"ticket": source.ticket, "reference_doctype": source.doctype, "reference_name": source.name}
 	if not timers.has_open_pause(filters):
 		return
@@ -61,9 +62,9 @@ def resume_for(source, reason: str):
 		"Helpdesk Timer Event", {**filters, "event": "Pause"}, ["name", "stage"], order_by="event_on desc", limit=1
 	)[0]
 	if pause.stage:
-		stage_service.resume(pause.stage, reason, reference=source)
+		stage_service.resume(pause.stage, reason, reference=source, at=at)
 		return
-	now = now_datetime()
+	now = at or now_datetime()
 	timers.record(source.ticket, "Resume", scope="Stage", reason=reason, reference=source, at=now)
 	for name in frappe.get_all(
 		"Helpdesk Delay Log", {"status": "Open", "reference_doctype": "Helpdesk Timer Event", "reference_name": pause.name}, pluck="name"
