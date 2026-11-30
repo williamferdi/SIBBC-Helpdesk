@@ -56,7 +56,8 @@ def make_ticket(category="Design and Printing", **kw):
 		}
 	)
 	doc.insert(ignore_permissions=True)
-	return doc
+	# Helpdesk touches the ticket again after insert (assignment etc.); work on a fresh copy.
+	return frappe.get_doc("HD Ticket", doc.name)
 
 
 class TestTicketIntegration(FrappeTestCase):
@@ -138,7 +139,7 @@ class TestTicketIntegration(FrappeTestCase):
 		t.reload()
 		self.assertIsNotNone(t.sd_closed_on)
 
-		with self.assertRaises(frappe.ValidationError):
+		with self.assertRaisesRegex(frappe.ValidationError, "reason is required"):
 			api.reopen_ticket(t.name, "  ")
 		api.reopen_ticket(t.name, "Printed brochures were the wrong size")
 		t.reload()
@@ -161,7 +162,7 @@ class TestTicketIntegration(FrappeTestCase):
 		fake = [{"doctype": "Helpdesk Approval Log", "name": "APR-TEST", "status": "Pending", "label": "approval"}]
 		with patch.object(closure, "open_items", return_value=fake):
 			t.status = "Resolved"
-			with self.assertRaises(frappe.ValidationError):
+			with self.assertRaisesRegex(frappe.ValidationError, "cannot be resolved or closed"):
 				t.save(ignore_permissions=True)
 			t.reload()
 			self.assertNotEqual(t.status_category, "Resolved")
@@ -170,7 +171,7 @@ class TestTicketIntegration(FrappeTestCase):
 			self.assertEqual(exc.status, "Pending")
 			# status may only change through approve/reject
 			exc.status = "Approved"
-			with self.assertRaises(frappe.ValidationError):
+			with self.assertRaisesRegex(frappe.ValidationError, "Approve / Reject"):
 				exc.save()
 			exc.reload()
 			exc.approve("Approved for test")
