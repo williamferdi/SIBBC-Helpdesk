@@ -332,11 +332,13 @@ def ensure_form_scripts():
 			if all(doc.get(k) == v for k, v in values.items() if k != "enabled"):
 				continue
 			doc.update({k: v for k, v in values.items() if k != "enabled"})  # admins may disable it
+			doc.flags.ignore_permissions = True
+			doc.save()
 		else:
-			doc = frappe.get_doc({"doctype": "HD Form Script", "name": name, **values})
-			doc.flags.name_set = True
-		doc.flags.ignore_permissions = True
-		doc.save() if not doc.is_new() else doc.insert(set_name=name)
+			doc = frappe.new_doc("HD Form Script")
+			doc.update(values)
+			doc.flags.ignore_permissions = True
+			doc.insert(set_name=name)
 
 
 def configure_helpdesk_settings():

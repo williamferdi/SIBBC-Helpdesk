@@ -86,7 +86,8 @@ class TestTicketIntegration(FrappeTestCase):
 		self.assertEqual(t.sd_service_department, "Media")
 		self.assertEqual(t.agent_group, "Media")
 		self.assertEqual(t.priority, "Medium")
-		self.assertEqual(t.sd_operational_stage, "New")
+		# routed tickets wait for the department to accept their first stage
+		self.assertEqual(t.sd_operational_stage, "Awaiting Acceptance")
 
 	def test_sla_rule_and_working_hour_deadlines(self):
 		t = make_ticket()
@@ -166,7 +167,8 @@ class TestTicketIntegration(FrappeTestCase):
 		self.assertEqual(t.sd_reopen_count, 1)
 		self.assertIsNone(t.sd_closed_on)
 		self.assertIsNone(t.sd_resolved_on)
-		self.assertEqual(t.sd_operational_stage, "In Progress")
+		# reopened work waits for the department to accept the new rework stage
+		self.assertEqual(t.sd_operational_stage, "Awaiting Acceptance")
 		log = frappe.get_all(
 			"Helpdesk Ticket Reopen Log", {"ticket": t.name}, ["reason", "reopen_number", "previous_status", "source"]
 		)
