@@ -17,6 +17,9 @@ TEST_USER_PREFIX = "sd.test."
 TEST_TICKET_PREFIX = "SD "  # every test ticket subject starts with this
 TEST_DEPARTMENT = "SD Test Requesting Dept"
 TEST_EMPLOYEE_IDS = ("SDT-0001",)
+# created and committed by Frappe's own test runner / test records, never by real setup
+TEST_EMAIL_ACCOUNTS = (("Test", "_test@test.com"), ("_Test Comm Account 1", "test_comm@example.com"))
+TEST_EMAIL_DOMAINS = ("example.com", "test.com")
 
 
 class ServiceDeskTestCase(FrappeTestCase):
@@ -122,6 +125,27 @@ def purge_test_data(verbose: bool = False) -> dict:
 		frappe.delete_doc("User", user, force=True, ignore_permissions=True)
 	if users:
 		counts["User"] = len(users)
+
+	# e-mail queued to test addresses
+	queued = frappe.get_all(
+		"Email Queue Recipient",
+		{"recipient": ["like", f"{TEST_USER_PREFIX}%"]},
+		pluck="parent",
+	)
+	if queued:
+		frappe.db.delete("Email Queue Recipient", {"parent": ["in", queued]})
+		frappe.db.delete("Email Queue", {"name": ["in", queued]})
+		counts["Email Queue (test recipients)"] = len(set(queued))
+
+	# fixtures Frappe's test runner commits (fake SMTP accounts would break real e-mail)
+	for account, email_id in TEST_EMAIL_ACCOUNTS:
+		if frappe.db.get_value("Email Account", account, "email_id") == email_id:
+			frappe.delete_doc("Email Account", account, force=True, ignore_permissions=True)
+			counts["Email Account (test fixture)"] = counts.get("Email Account (test fixture)", 0) + 1
+	for domain in TEST_EMAIL_DOMAINS:
+		if frappe.db.exists("Email Domain", domain) and not frappe.db.exists("Email Account", {"domain": domain}):
+			frappe.delete_doc("Email Domain", domain, force=True, ignore_permissions=True)
+			counts["Email Domain (test fixture)"] = counts.get("Email Domain (test fixture)", 0) + 1
 	frappe.clear_cache()
 	if verbose:
 		print(counts)
