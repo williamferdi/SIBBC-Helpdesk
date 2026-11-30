@@ -89,6 +89,11 @@ def purge_test_data(
 			frappe.db.delete(doctype, {"for_user": ["in", users]})
 			counts[doctype] = counts.get(doctype, 0) + n
 
+	# round-robin assignment rules remember the last user they assigned
+	for rule in frappe.get_all("Assignment Rule", {"last_user": ["like", f"{user_prefix}%"]}, pluck="name"):
+		frappe.db.set_value("Assignment Rule", rule, "last_user", None, update_modified=False)
+		counts["Assignment Rule (last user cleared)"] = counts.get("Assignment Rule (last user cleared)", 0) + 1
+
 	# masters touched by tests
 	for dept_name in frappe.get_all("Helpdesk Department", pluck="name"):
 		dept = frappe.get_doc("Helpdesk Department", dept_name)
