@@ -7,8 +7,11 @@ bench --site erp.sibbc.org run-tests --module sibbc_servicedesk.tests.test_accep
 Timeline: see sibbc_servicedesk/demo.py. Working hours Mon-Fri 09:00-17:00.
 """
 
+from unittest.mock import patch
+
 import frappe
 from frappe.desk.query_report import run as run_report
+from frappe.model.document import Document
 
 from sibbc_servicedesk import demo
 from sibbc_servicedesk.tests.utils import TEST_DEPARTMENT, TEST_EMPLOYEE_IDS, TEST_USER_PREFIX, ServiceDeskTestCase
@@ -22,7 +25,14 @@ class TestFinalAcceptance(ServiceDeskTestCase):
 		super().setUpClass()
 		frappe.set_user("Administrator")
 		cls.people = demo.ensure_people(TEST_USER_PREFIX, TEST_DEPARTMENT, TEST_EMPLOYEE_IDS[0])
-		cls.r = demo.build(cls.people, "SD acceptance - annual day posters")
+		# Frappe skips Version rows while tests run (ignore_version = in_test); record them as in production
+		original_save = Document._save
+
+		def save_with_versions(self, ignore_permissions=None, ignore_version=None, *args, **kwargs):
+			return original_save(self, ignore_permissions, False if ignore_version is None else ignore_version, *args, **kwargs)
+
+		with patch.object(Document, "_save", save_with_versions):
+			cls.r = demo.build(cls.people, "SD acceptance - annual day posters")
 		frappe.set_user("Administrator")
 
 	def test_one_ticket_id_throughout(self):
