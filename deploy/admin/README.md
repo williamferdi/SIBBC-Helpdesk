@@ -37,3 +37,10 @@ for this project.
 Python/hook changes for background workers and the scheduler need
 `sudo systemctl restart helpdesk-bench`. This briefly restarts `onlinesupport.sibbc.org`
 too (shared bench) — do it off-hours.
+
+**Adding a new app to this bench restarts everything.** On 2026-11-30 22:15 IST, `bench get-app
+sibbc_servicedesk` added the app to `sites/apps.txt` while `bench start` was running. The
+already-running scheduler then failed to import the new (editable-installed) module, exited, and
+honcho stopped every process. systemd restarted the unit 12 s later. onlinesupport.sibbc.org
+was unavailable for about 12 s. Plan any future `get-app` / `remove-app` off-hours.
+Normal code updates (`git pull` in an installed app) do not trigger this.
