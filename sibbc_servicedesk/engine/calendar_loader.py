@@ -18,6 +18,7 @@ from . import working_hours as wh
 
 CACHE_KEY = "sibbc_sd_calendars"
 DEFAULT_KEY = "__default__"
+LOCAL_ATTR = "sibbc_sd_calendars"
 
 
 # ------------------------------------------------------------------ loading / caching
@@ -84,7 +85,11 @@ def get_calendar(name: str | None = None, department: str | None = None) -> wh.C
 		name = frappe.get_cached_value("Helpdesk Department", department, "calendar")
 	key = name or DEFAULT_KEY
 
-	local_cache = frappe.local.__dict__.setdefault("sibbc_sd_calendars", {})
+	# frappe.local is a werkzeug Local: plain attribute access only (no __dict__).
+	local_cache = getattr(frappe.local, LOCAL_ATTR, None)
+	if local_cache is None:
+		local_cache = {}
+		setattr(frappe.local, LOCAL_ATTR, local_cache)
 	if key in local_cache:
 		return local_cache[key]
 
@@ -102,7 +107,8 @@ def get_calendar(name: str | None = None, department: str | None = None) -> wh.C
 
 def clear_calendar_cache(*args, **kwargs):
 	frappe.cache.delete_key(CACHE_KEY)
-	frappe.local.__dict__.pop("sibbc_sd_calendars", None)
+	if getattr(frappe.local, LOCAL_ATTR, None) is not None:
+		setattr(frappe.local, LOCAL_ATTR, None)
 
 
 # ------------------------------------------------------------------ system-time helpers
