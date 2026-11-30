@@ -18,7 +18,7 @@ import tarfile
 MODULE = "Service Desk"
 APP = "sibbc_servicedesk"
 CREATED = "2026-11-30 12:00:00.000000"
-MODIFIED = "2026-12-01 09:00:00.000000"
+MODIFIED = "2026-12-01 12:00:00.000000"
 
 # ---------------------------------------------------------------- roles / permissions
 SM, ADMIN, MGMT, HEAD, COORD, AGENT, APPROVER, FINANCE = (
@@ -381,6 +381,189 @@ SPECS.append(doctype("Helpdesk Closure Exception", [
 ], autoname="format:CLX-{YYYY}-{#####}", perms=[
 	perm(SM, 1, 1, 1), perm(ADMIN, 1, 1), perm(HEAD, 1, 1), perm(COORD, 1, 1), perm(AGENT, 1, 1), perm(MGMT),
 ], sort_field="modified", title_field="ticket"))
+
+
+# ================================================================ Phase 3: workflow tracking
+STAGE_STATUSES = "Transfer Initiated\nAwaiting Acceptance\nAccepted\nQueued\nIn Progress\nOn Hold\nCompleted\nReturned\nCancelled"
+STAGE_TYPES = "Processing\nDesign\nProduction\nQuality Check\nRework\nDelivery"
+DELAY_CATEGORIES = (
+	"Approval pending\nManagement approval\nPayment processing\nMaterial procurement\nVendor delay\n"
+	"Requester clarification\nOther department dependency\nTechnical complexity\nManpower shortage\n"
+	"Incorrect assignment\nOther"
+)
+SLA_STATE = "\nWithin SLA\nMet\nBreached"
+RESPONSIBILITY = "Service Department\nAssigned Employee\nDepartment Coordinator\nApprover\nRequester\nVendor\nExternal Dependency"
+
+
+def ro(fieldname, fieldtype, label, options=None, **kw):
+	return f(fieldname, fieldtype, label, options, read_only=True, **kw)
+
+
+def mins(fieldname, label, **kw):
+	return ro(fieldname, "Float", label, precision="2", **kw)
+
+
+# ---- Department workflow stage (one per department visit; spec §5.1)
+SPECS.append(doctype("Helpdesk Department Workflow Stage", [
+	ro("ticket", "Link", "Ticket", "HD Ticket", reqd=True, in_list_view=True, in_standard_filter=True, search_index=True),
+	ro("stage_number", "Int", "Stage #", in_list_view=True),
+	f("stage_type", "Select", "Stage Type", STAGE_TYPES, default="Processing"),
+	f("is_mandatory", "Check", "Mandatory For Closure", default="1"),
+	cb(),
+	ro("status", "Select", "Status", STAGE_STATUSES, default="Awaiting Acceptance", in_list_view=True, in_standard_filter=True, search_index=True),
+	ro("department", "Link", "Current Department", "Helpdesk Department", reqd=True, in_list_view=True, in_standard_filter=True, search_index=True),
+	ro("previous_department", "Link", "Previous Department", "Helpdesk Department"),
+	ro("next_department", "Link", "Next Department", "Helpdesk Department"),
+	sb("People"),
+	ro("assigned_employee", "Link", "Assigned Employee", "User", in_standard_filter=True, search_index=True),
+	ro("coordinator", "Link", "Department Coordinator", "User"),
+	cb(),
+	ro("department_head", "Link", "Department Head", "User"),
+	ro("inbound_handover", "Link", "Inbound Handover", "Helpdesk Department Handover Log"),
+	ro("rework_count", "Int", "Returns / Rework Count"),
+	tab("Timeline"),
+	sb("Timestamps", description="Set by workflow actions; never edited."),
+	ro("transfer_initiated_on", "Datetime", "Transfer Initiated"),
+	ro("received_on", "Datetime", "Department Received"),
+	ro("accepted_on", "Datetime", "Accepted"),
+	ro("work_started_on", "Datetime", "Work Started"),
+	cb(),
+	ro("work_completed_on", "Datetime", "Work Completed"),
+	ro("handover_initiated_on", "Datetime", "Handover Initiated"),
+	ro("handover_accepted_on", "Datetime", "Handover Accepted"),
+	ro("ended_on", "Datetime", "Stage Ended", description="Completed, returned or cancelled."),
+	sb("Working Minutes"),
+	mins("transfer_wait_minutes", "Transfer Acceptance Wait"),
+	mins("queue_wait_minutes", "Queue Wait"),
+	mins("execution_minutes", "Execution (excl. pauses)"),
+	mins("paused_minutes", "Paused (approval / clarification / vendor)"),
+	cb(),
+	mins("handover_wait_minutes", "Handover Wait"),
+	mins("total_minutes", "Total Stage"),
+	mins("delay_minutes", "Department Delay", in_list_view=True),
+	ro("last_computed_on", "Datetime", "Last Computed"),
+	sb("Stage SLA"),
+	ro("acceptance_target_hours", "Float", "Acceptance Target (h)"),
+	ro("queue_target_hours", "Float", "Queue Target (h)"),
+	ro("processing_target_hours", "Float", "Processing Target (h)"),
+	cb(),
+	ro("acceptance_due", "Datetime", "Acceptance Due"),
+	ro("acceptance_sla", "Select", "Acceptance SLA", SLA_STATE, in_standard_filter=True),
+	ro("processing_sla", "Select", "Processing SLA", SLA_STATE, in_standard_filter=True),
+	tab("Notes"),
+	f("delay_category", "Select", "Delay Category", "\n" + DELAY_CATEGORIES),
+	f("delay_reason", "Small Text", "Delay Reason"),
+	f("completion_remarks", "Small Text", "Completion Remarks"),
+	f("handover_remarks", "Small Text", "Handover Remarks"),
+	f("attachment", "Attach", "Attachment"),
+], autoname="format:WS-{YYYY}-{#####}", perms=[
+	perm(SM, 1, 0, 1), perm(ADMIN, 1), perm(HEAD, 1), perm(COORD, 1), perm(AGENT, 1), perm(MGMT), perm(APPROVER),
+], sort_field="creation", title_field="ticket"))
+
+# ---- Handover / transfer log (spec §5.2)
+SPECS.append(doctype("Helpdesk Department Handover Log", [
+	ro("ticket", "Link", "Ticket", "HD Ticket", reqd=True, in_list_view=True, in_standard_filter=True, search_index=True),
+	ro("transfer_type", "Select", "Type", "Transfer\nReturn\nReassignment\nInitial\nReopen", in_list_view=True, in_standard_filter=True),
+	ro("status", "Select", "Status", "Pending\nAccepted\nRejected\nReturned\nCancelled", default="Pending", in_list_view=True, in_standard_filter=True, search_index=True),
+	cb(),
+	ro("from_department", "Link", "From Department", "Helpdesk Department", in_list_view=True, in_standard_filter=True),
+	ro("to_department", "Link", "To Department", "Helpdesk Department", reqd=True, in_list_view=True, in_standard_filter=True, search_index=True),
+	ro("from_stage", "Link", "From Stage", "Helpdesk Department Workflow Stage"),
+	ro("to_stage", "Link", "To Stage", "Helpdesk Department Workflow Stage"),
+	sb("Transfer"),
+	ro("requested_by", "Link", "Transfer Requested By", "User"),
+	ro("transfer_on", "Datetime", "Transfer Timestamp", search_index=True),
+	ro("receiving_coordinator", "Link", "Receiving Coordinator", "User"),
+	cb(),
+	ro("accepted_by", "Link", "Accepted / Decided By", "User"),
+	ro("accepted_on", "Datetime", "Acceptance Timestamp"),
+	ro("acceptance_due", "Datetime", "Acceptance Due"),
+	sb("Timing"),
+	mins("acceptance_wait_minutes", "Working Time Awaiting Acceptance"),
+	cb(),
+	ro("acceptance_sla", "Select", "Acceptance SLA", SLA_STATE),
+	sb("Remarks"),
+	ro("handover_remarks", "Small Text", "Handover Remarks"),
+	ro("rejection_reason", "Small Text", "Rejection / Return Reason"),
+], autoname="format:HO-{YYYY}-{#####}", perms=log_perms(), sort_field="creation", title_field="ticket"))
+
+# ---- Activity log (spec §8)
+SPECS.append(doctype("Helpdesk Activity Log", [
+	f("ticket", "Link", "Ticket", "HD Ticket", reqd=True, in_list_view=True, in_standard_filter=True, search_index=True, set_only_once=True),
+	f("stage", "Link", "Workflow Stage", "Helpdesk Department Workflow Stage", search_index=True, set_only_once=True,
+	  description="Defaults to the ticket's current stage."),
+	ro("department", "Link", "Department", "Helpdesk Department", in_list_view=True, in_standard_filter=True),
+	cb(),
+	ro("status", "Select", "Status", "Pending\nIn Progress\nCompleted\nOn Hold\nCancelled", default="Pending", in_list_view=True, in_standard_filter=True, search_index=True),
+	f("assigned_employee", "Link", "Assigned Employee", "User", in_standard_filter=True, search_index=True),
+	f("estimated_hours", "Float", "Estimated Duration (working h)"),
+	sb("Activity"),
+	f("activity_category", "Select", "Activity Category",
+	  "Design\nProduction\nPrinting\nInstallation\nRepair\nInspection\nProcurement\nQuality Check\nDocumentation\nDelivery\nCoordination\nOther",
+	  reqd=True, in_list_view=True, in_standard_filter=True),
+	f("description", "Small Text", "Activity Description", reqd=True),
+	sb("Timing"),
+	ro("start_on", "Datetime", "Start"),
+	ro("end_on", "Datetime", "End"),
+	cb(),
+	mins("working_minutes", "Working Minutes (excl. holds)", in_list_view=True),
+	mins("paused_minutes", "On Hold (working min)"),
+	ro("overrun", "Check", "Exceeded Estimate", in_standard_filter=True),
+	sb("Handover"),
+	f("handover_required", "Check", "Handover Required"),
+	f("next_department", "Link", "Next Department", "Helpdesk Department", depends_on="handover_required"),
+	sb("Notes"),
+	f("delay_reason", "Small Text", "Delay Reason"),
+	f("remarks", "Small Text", "Remarks"),
+	f("attachment", "Attach", "Attachment"),
+], autoname="format:ACT-{YYYY}-{#####}", perms=[
+	perm(SM, 1, 1, 1), perm(ADMIN, 1, 1), perm(HEAD, 1, 1), perm(COORD, 1, 1), perm(AGENT, 1, 1), perm(MGMT),
+], sort_field="creation", title_field="description"))
+
+# ---- Delay log (spec §9)
+SPECS.append(doctype("Helpdesk Delay Log", [
+	f("ticket", "Link", "Ticket", "HD Ticket", reqd=True, in_list_view=True, in_standard_filter=True, search_index=True),
+	f("stage", "Link", "Workflow Stage", "Helpdesk Department Workflow Stage", search_index=True),
+	f("activity", "Link", "Activity", "Helpdesk Activity Log"),
+	f("department", "Link", "Department", "Helpdesk Department", in_list_view=True, in_standard_filter=True, search_index=True),
+	cb(),
+	ro("status", "Select", "Status", "Open\nClosed", default="Open", in_list_view=True, in_standard_filter=True, search_index=True),
+	f("delay_category", "Select", "Delay Category", DELAY_CATEGORIES, reqd=True, in_list_view=True, in_standard_filter=True),
+	f("responsibility", "Select", "Responsible Party", RESPONSIBILITY, reqd=True, in_standard_filter=True),
+	f("dependency_type", "Select", "Internal / External", "Internal\nExternal", reqd=True, default="Internal", in_standard_filter=True),
+	f("responsible_employee", "Link", "Responsible Employee", "User"),
+	sb("Period"),
+	f("start_on", "Datetime", "Delay Start", reqd=True),
+	f("end_on", "Datetime", "Delay End"),
+	cb(),
+	mins("working_minutes", "Working Delay Minutes", in_list_view=True),
+	ro("source", "Select", "Source", "Manual\nAutomatic", default="Manual"),
+	ro("source_rule", "Data", "Detected By"),
+	ro("reference_doctype", "Link", "Reference Type", "DocType"),
+	ro("reference_name", "Dynamic Link", "Reference", "reference_doctype"),
+	sb("Action"),
+	f("corrective_action", "Small Text", "Corrective Action"),
+	f("remarks", "Small Text", "Remarks"),
+], autoname="format:DL-{YYYY}-{#####}", perms=[
+	perm(SM, 1, 1, 1), perm(ADMIN, 1, 1), perm(HEAD, 1, 1), perm(COORD, 1, 1), perm(AGENT, 1, 1), perm(MGMT),
+], sort_field="creation", title_field="delay_category"))
+
+# ---- Pause / resume events (never edited; execution time excludes paused intervals)
+SPECS.append(doctype("Helpdesk Timer Event", [
+	ro("ticket", "Link", "Ticket", "HD Ticket", reqd=True, in_list_view=True, in_standard_filter=True, search_index=True),
+	ro("scope", "Select", "Scope", "Stage\nActivity", reqd=True, in_list_view=True),
+	ro("stage", "Link", "Workflow Stage", "Helpdesk Department Workflow Stage", search_index=True),
+	ro("activity", "Link", "Activity", "Helpdesk Activity Log", search_index=True),
+	cb(),
+	ro("event", "Select", "Event", "Pause\nResume", reqd=True, in_list_view=True),
+	ro("event_on", "Datetime", "Timestamp", reqd=True, in_list_view=True),
+	ro("reason", "Select", "Reason", "Requester Clarification\nApproval\nVendor / Material\nManual Hold\nOther", in_list_view=True),
+	ro("recorded_by", "Link", "Recorded By", "User"),
+	sb(),
+	ro("remarks", "Small Text", "Remarks"),
+	ro("reference_doctype", "Link", "Source Type", "DocType"),
+	ro("reference_name", "Dynamic Link", "Source", "reference_doctype"),
+], autoname="format:TE-{YYYY}-{######}", perms=log_perms(), sort_field="event_on", sort_order="ASC"))
 
 
 # ---------------------------------------------------------------- emit

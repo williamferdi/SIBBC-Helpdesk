@@ -29,5 +29,11 @@ doc_events = {
 	},
 }
 
-# Later phases add: Communication hook, scheduler_events,
-# permission_query_conditions / has_permission, and HD Form Scripts.
+scheduler_events = {
+	"cron": {
+		# keep running working-minute counters of open stages / handovers / activities current
+		"*/15 * * * *": ["sibbc_servicedesk.services.timing.refresh_open_records"],
+	},
+}
+
+# Later phases add: Communication hook, escalations, permission_query_conditions / has_permission.

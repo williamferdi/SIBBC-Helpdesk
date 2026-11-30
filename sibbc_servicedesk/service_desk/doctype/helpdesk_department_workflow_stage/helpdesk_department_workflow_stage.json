@@ -1,0 +1,488 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:WS-{YYYY}-{#####}",
+ "creation": "2026-11-30 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "ticket",
+  "stage_number",
+  "stage_type",
+  "is_mandatory",
+  "column_break_18",
+  "status",
+  "department",
+  "previous_department",
+  "next_department",
+  "section_break_18",
+  "assigned_employee",
+  "coordinator",
+  "column_break_19",
+  "department_head",
+  "inbound_handover",
+  "rework_count",
+  "tab_break_1",
+  "section_break_19",
+  "transfer_initiated_on",
+  "received_on",
+  "accepted_on",
+  "work_started_on",
+  "column_break_20",
+  "work_completed_on",
+  "handover_initiated_on",
+  "handover_accepted_on",
+  "ended_on",
+  "section_break_20",
+  "transfer_wait_minutes",
+  "queue_wait_minutes",
+  "execution_minutes",
+  "paused_minutes",
+  "column_break_21",
+  "handover_wait_minutes",
+  "total_minutes",
+  "delay_minutes",
+  "last_computed_on",
+  "section_break_21",
+  "acceptance_target_hours",
+  "queue_target_hours",
+  "processing_target_hours",
+  "column_break_22",
+  "acceptance_due",
+  "acceptance_sla",
+  "processing_sla",
+  "tab_break_2",
+  "delay_category",
+  "delay_reason",
+  "completion_remarks",
+  "handover_remarks",
+  "attachment"
+ ],
+ "fields": [
+  {
+   "fieldname": "ticket",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Ticket",
+   "options": "HD Ticket",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "stage_number",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Stage #",
+   "read_only": 1
+  },
+  {
+   "default": "Processing",
+   "fieldname": "stage_type",
+   "fieldtype": "Select",
+   "label": "Stage Type",
+   "options": "Processing\nDesign\nProduction\nQuality Check\nRework\nDelivery"
+  },
+  {
+   "default": "1",
+   "fieldname": "is_mandatory",
+   "fieldtype": "Check",
+   "label": "Mandatory For Closure"
+  },
+  {
+   "fieldname": "column_break_18",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Awaiting Acceptance",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Transfer Initiated\nAwaiting Acceptance\nAccepted\nQueued\nIn Progress\nOn Hold\nCompleted\nReturned\nCancelled",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Current Department",
+   "options": "Helpdesk Department",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "previous_department",
+   "fieldtype": "Link",
+   "label": "Previous Department",
+   "options": "Helpdesk Department",
+   "read_only": 1
+  },
+  {
+   "fieldname": "next_department",
+   "fieldtype": "Link",
+   "label": "Next Department",
+   "options": "Helpdesk Department",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_18",
+   "fieldtype": "Section Break",
+   "label": "People"
+  },
+  {
+   "fieldname": "assigned_employee",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Assigned Employee",
+   "options": "User",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "coordinator",
+   "fieldtype": "Link",
+   "label": "Department Coordinator",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_19",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "department_head",
+   "fieldtype": "Link",
+   "label": "Department Head",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "inbound_handover",
+   "fieldtype": "Link",
+   "label": "Inbound Handover",
+   "options": "Helpdesk Department Handover Log",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rework_count",
+   "fieldtype": "Int",
+   "label": "Returns / Rework Count",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tab_break_1",
+   "fieldtype": "Tab Break",
+   "label": "Timeline"
+  },
+  {
+   "description": "Set by workflow actions; never edited.",
+   "fieldname": "section_break_19",
+   "fieldtype": "Section Break",
+   "label": "Timestamps"
+  },
+  {
+   "fieldname": "transfer_initiated_on",
+   "fieldtype": "Datetime",
+   "label": "Transfer Initiated",
+   "read_only": 1
+  },
+  {
+   "fieldname": "received_on",
+   "fieldtype": "Datetime",
+   "label": "Department Received",
+   "read_only": 1
+  },
+  {
+   "fieldname": "accepted_on",
+   "fieldtype": "Datetime",
+   "label": "Accepted",
+   "read_only": 1
+  },
+  {
+   "fieldname": "work_started_on",
+   "fieldtype": "Datetime",
+   "label": "Work Started",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_20",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "work_completed_on",
+   "fieldtype": "Datetime",
+   "label": "Work Completed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "handover_initiated_on",
+   "fieldtype": "Datetime",
+   "label": "Handover Initiated",
+   "read_only": 1
+  },
+  {
+   "fieldname": "handover_accepted_on",
+   "fieldtype": "Datetime",
+   "label": "Handover Accepted",
+   "read_only": 1
+  },
+  {
+   "description": "Completed, returned or cancelled.",
+   "fieldname": "ended_on",
+   "fieldtype": "Datetime",
+   "label": "Stage Ended",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_20",
+   "fieldtype": "Section Break",
+   "label": "Working Minutes"
+  },
+  {
+   "fieldname": "transfer_wait_minutes",
+   "fieldtype": "Float",
+   "label": "Transfer Acceptance Wait",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "queue_wait_minutes",
+   "fieldtype": "Float",
+   "label": "Queue Wait",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "execution_minutes",
+   "fieldtype": "Float",
+   "label": "Execution (excl. pauses)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "paused_minutes",
+   "fieldtype": "Float",
+   "label": "Paused (approval / clarification / vendor)",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_21",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "handover_wait_minutes",
+   "fieldtype": "Float",
+   "label": "Handover Wait",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_minutes",
+   "fieldtype": "Float",
+   "label": "Total Stage",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "delay_minutes",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Department Delay",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_computed_on",
+   "fieldtype": "Datetime",
+   "label": "Last Computed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_21",
+   "fieldtype": "Section Break",
+   "label": "Stage SLA"
+  },
+  {
+   "fieldname": "acceptance_target_hours",
+   "fieldtype": "Float",
+   "label": "Acceptance Target (h)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "queue_target_hours",
+   "fieldtype": "Float",
+   "label": "Queue Target (h)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "processing_target_hours",
+   "fieldtype": "Float",
+   "label": "Processing Target (h)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_22",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "acceptance_due",
+   "fieldtype": "Datetime",
+   "label": "Acceptance Due",
+   "read_only": 1
+  },
+  {
+   "fieldname": "acceptance_sla",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Acceptance SLA",
+   "options": "\nWithin SLA\nMet\nBreached",
+   "read_only": 1
+  },
+  {
+   "fieldname": "processing_sla",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Processing SLA",
+   "options": "\nWithin SLA\nMet\nBreached",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tab_break_2",
+   "fieldtype": "Tab Break",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "delay_category",
+   "fieldtype": "Select",
+   "label": "Delay Category",
+   "options": "\nApproval pending\nManagement approval\nPayment processing\nMaterial procurement\nVendor delay\nRequester clarification\nOther department dependency\nTechnical complexity\nManpower shortage\nIncorrect assignment\nOther"
+  },
+  {
+   "fieldname": "delay_reason",
+   "fieldtype": "Small Text",
+   "label": "Delay Reason"
+  },
+  {
+   "fieldname": "completion_remarks",
+   "fieldtype": "Small Text",
+   "label": "Completion Remarks"
+  },
+  {
+   "fieldname": "handover_remarks",
+   "fieldtype": "Small Text",
+   "label": "Handover Remarks"
+  },
+  {
+   "fieldname": "attachment",
+   "fieldtype": "Attach",
+   "label": "Attachment"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-01 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Service Desk",
+ "name": "Helpdesk Department Workflow Stage",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 0,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Helpdesk Administrator",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Department Head",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Department Coordinator",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Agent",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Management Viewer",
+   "share": 0,
+   "write": 0
+  },
+  {
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Approver",
+   "share": 0,
+   "write": 0
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "ticket",
+ "track_changes": 1
+}

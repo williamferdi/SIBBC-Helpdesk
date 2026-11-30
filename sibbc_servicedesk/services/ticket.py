@@ -18,6 +18,7 @@ from frappe.utils import cint, flt, get_datetime, now_datetime
 from sibbc_servicedesk.engine.calendar_loader import due_after, minutes_between
 from sibbc_servicedesk.service_desk.doctype.helpdesk_sla_rule.helpdesk_sla_rule import find_rule
 from sibbc_servicedesk.services import closure, notify
+from sibbc_servicedesk.services import stage as stage_service
 
 RESOLVED = "Resolved"
 
@@ -47,6 +48,8 @@ def validate(doc, method=None):
 		apply_category(doc)
 		replan = True
 	if doc.has_value_changed("sd_service_department"):
+		if not doc.flags.get("sd_workflow"):
+			check_department_change(doc)
 		route_to_department(doc, force=True)
 		replan = True
 	if doc.has_value_changed("priority"):
@@ -67,6 +70,29 @@ def on_update(doc, method=None):
 		doc.db_set(updates, update_modified=False)
 	if reopened:
 		record_reopen(doc, before, reason)
+		stage_service.reopen_stage(doc, reason)
+	elif doc.flags.get("sd_reassign_stage"):
+		stage_service.reassign_department(doc, doc.flags.pop("sd_reassign_stage"), doc.sd_service_department)
+	else:
+		stage_service.ensure_initial_stage(doc)
+
+
+def check_department_change(doc):
+	"""Editing the department is a correction only before the department accepted the ticket;
+	afterwards the ticket must move with a recorded transfer."""
+	current = doc.get("sd_current_stage")
+	if not current:
+		return
+	status = frappe.db.get_value("Helpdesk Department Workflow Stage", current, "status")
+	if status in ("Transfer Initiated", "Awaiting Acceptance"):
+		doc.flags.sd_reassign_stage = current
+		return
+	frappe.throw(
+		_("{0} has already accepted this ticket. Use the Transfer action so the handover is recorded.").format(
+			frappe.db.get_value("Helpdesk Department Workflow Stage", current, "department")
+		),
+		title=_("Use Transfer"),
+	)
 
 
 # ------------------------------------------------------------------ steps

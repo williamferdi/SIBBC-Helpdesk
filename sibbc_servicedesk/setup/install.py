@@ -106,6 +106,7 @@ def ensure_ticket_integration():
 	ticket_setup.ensure_ticket_fields()
 	ticket_setup.ensure_ticket_statuses()
 	ticket_setup.ensure_template_fields()
+	ticket_setup.ensure_form_scripts()
 	sync_safely()
 
 

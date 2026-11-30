@@ -60,6 +60,16 @@ def make_ticket(category="Design and Printing", **kw):
 	return frappe.get_doc("HD Ticket", doc.name)
 
 
+def finish_current_stage(ticket: str):
+	"""Accept, start and complete the ticket's current stage as Administrator."""
+	from sibbc_servicedesk.services import stage as svc
+
+	stage = svc.current_stage(ticket)
+	svc.accept(stage)
+	svc.start(stage.name)
+	svc.complete(stage.name)
+
+
 class TestTicketIntegration(FrappeTestCase):
 	@classmethod
 	def setUpClass(cls):
@@ -103,10 +113,17 @@ class TestTicketIntegration(FrappeTestCase):
 
 	def test_category_change_reroutes(self):
 		t = make_ticket()
+		first_stage = t.sd_current_stage
 		t.sd_service_category = "IT - General"
 		t.save(ignore_permissions=True)
+		t.reload()
 		self.assertEqual(t.sd_service_department, "IT")
 		self.assertEqual(t.agent_group, "IT")
+		# not yet accepted -> the Media stage is cancelled and an IT stage opened
+		self.assertEqual(frappe.db.get_value("Helpdesk Department Workflow Stage", first_stage, "status"), "Cancelled")
+		new_stage = frappe.get_doc("Helpdesk Department Workflow Stage", t.sd_current_stage)
+		self.assertEqual(new_stage.department, "IT")
+		self.assertEqual(frappe.db.get_value("Helpdesk Department Handover Log", new_stage.inbound_handover, "transfer_type"), "Reassignment")
 
 	def test_helpdesk_sla_follows_calendar(self):
 		sla = frappe.get_doc("HD Service Level Agreement", {"default_sla": 1})
@@ -126,6 +143,8 @@ class TestTicketIntegration(FrappeTestCase):
 
 	def test_resolution_metrics_close_and_reopen(self):
 		t = make_ticket()
+		finish_current_stage(t.name)
+		t.reload()
 		t.status = "Resolved"
 		t.save(ignore_permissions=True)
 		t.reload()
@@ -156,6 +175,11 @@ class TestTicketIntegration(FrappeTestCase):
 		self.assertEqual(log[0].reopen_number, 1)
 		self.assertEqual(log[0].previous_status, "Closed")
 		self.assertEqual(log[0].source, "Agent")
+		# reopened work gets a fresh rework stage; earlier stages are untouched
+		stage = frappe.get_doc("Helpdesk Department Workflow Stage", t.sd_current_stage)
+		self.assertEqual(stage.stage_number, 2)
+		self.assertEqual(stage.stage_type, "Rework")
+		self.assertEqual(frappe.db.get_value("Helpdesk Department Handover Log", stage.inbound_handover, "transfer_type"), "Reopen")
 
 	def test_closure_guard_and_exception(self):
 		t = make_ticket()

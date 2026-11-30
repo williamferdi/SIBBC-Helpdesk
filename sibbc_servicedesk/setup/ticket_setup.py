@@ -19,6 +19,7 @@ OPERATIONAL_STAGES = (
 	"Waiting for Requester",
 	"Waiting for Vendor/Material",
 	"Quality Check",
+	"Stage Completed",
 	"Awaiting Requester Confirmation",
 	"Completed",
 )
@@ -116,8 +117,19 @@ TICKET_FIELDS = {
 			"in_standard_filter": 1,
 			"search_index": 1,
 		},
+		{
+			"fieldname": "sd_current_stage",
+			"fieldtype": "Link",
+			"label": "Current Workflow Stage",
+			"options": "Helpdesk Department Workflow Stage",
+			"read_only": 1,
+			"insert_after": "sd_operational_stage",
+		},
+		{"fieldname": "sd_stage_count", "fieldtype": "Int", "label": "Workflow Stages", "read_only": 1, "default": "0", "insert_after": "sd_current_stage"},
+		{"fieldname": "sd_transfer_count", "fieldtype": "Int", "label": "Department Transfers", "read_only": 1, "default": "0", "insert_after": "sd_stage_count"},
+		{"fieldname": "sd_rework_count", "fieldtype": "Int", "label": "Returns / Rework", "read_only": 1, "default": "0", "insert_after": "sd_transfer_count"},
 		# --- SLA
-		{"fieldname": "sd_sla_section", "fieldtype": "Section Break", "label": "Service Desk SLA (working hours)", "insert_after": "sd_operational_stage"},
+		{"fieldname": "sd_sla_section", "fieldtype": "Section Break", "label": "Service Desk SLA (working hours)", "insert_after": "sd_rework_count"},
 		{
 			"fieldname": "sd_sla_rule",
 			"fieldtype": "Link",
@@ -136,7 +148,10 @@ TICKET_FIELDS = {
 		{"fieldname": "sd_resolution_sla", "fieldtype": "Select", "label": "Resolution SLA", "options": SLA_STATES, "read_only": 1, "insert_after": "sd_resolution_minutes", "in_standard_filter": 1},
 		# --- closure / reopen
 		{"fieldname": "sd_closure_section", "fieldtype": "Section Break", "label": "Closure & Reopening", "insert_after": "sd_resolution_sla"},
-		{"fieldname": "sd_resolved_on", "fieldtype": "Datetime", "label": "Resolved On", "read_only": 1, "insert_after": "sd_closure_section"},
+		{"fieldname": "sd_delivered_on", "fieldtype": "Datetime", "label": "Delivered To Requester", "read_only": 1, "insert_after": "sd_closure_section"},
+		{"fieldname": "sd_confirmed_on", "fieldtype": "Datetime", "label": "Requester Confirmed", "read_only": 1, "insert_after": "sd_delivered_on"},
+		{"fieldname": "sd_confirmation_minutes", "fieldtype": "Float", "label": "Requester Confirmation (working min)", "read_only": 1, "precision": "2", "insert_after": "sd_confirmed_on"},
+		{"fieldname": "sd_resolved_on", "fieldtype": "Datetime", "label": "Resolved On", "read_only": 1, "insert_after": "sd_confirmation_minutes"},
 		{"fieldname": "sd_closed_on", "fieldtype": "Datetime", "label": "Closed On", "read_only": 1, "insert_after": "sd_resolved_on"},
 		{"fieldname": "sd_closure_cb", "fieldtype": "Column Break", "insert_after": "sd_closed_on"},
 		{"fieldname": "sd_reopen_count", "fieldtype": "Int", "label": "Times Reopened", "read_only": 1, "default": "0", "insert_after": "sd_closure_cb"},
@@ -214,6 +229,114 @@ def ensure_template_fields(template: str = "Default"):
 	if added:
 		doc.flags.ignore_permissions = True
 		doc.save()
+
+
+AGENT_FORM_SCRIPT = "SIBBC Service Desk - Agent Workflow"
+PORTAL_FORM_SCRIPT = "SIBBC Service Desk - Requester Confirmation"
+
+AGENT_SCRIPT = r"""
+// Managed by sibbc_servicedesk (overwritten on migrate). Workflow actions for the ticket's current stage.
+async function setupForm({ doc, call, toast, createToast }) {
+  if (!doc || !doc.name) return { actions: [] };
+  let available = [];
+  try {
+    available = (await call("sibbc_servicedesk.api.workflow_actions", { ticket: doc.name })) || [];
+  } catch (e) {
+    return { actions: [] };
+  }
+  const say = (message, type) => {
+    if (createToast) createToast({ message, type });
+    else if (toast) toast(message);
+  };
+  const run = async (action, args) => {
+    try {
+      await call("sibbc_servicedesk.api.workflow_do", Object.assign({ ticket: doc.name, action }, args || {}));
+      say("Done", "success");
+      setTimeout(() => window.location.reload(), 700);
+    } catch (e) {
+      say((e && e.messages && e.messages[0]) || (e && e.message) || "Action failed", "error");
+    }
+  };
+  const ask = (question, fallback) => {
+    const v = window.prompt(question, fallback || "");
+    return v === null ? null : v.trim();
+  };
+  const handlers = {
+    accept: () => run("accept"),
+    assign: () => { const u = ask("Assign to (user e-mail):"); if (u) run("assign", { user: u }); },
+    start: () => run("start"),
+    hold: () => { const r = ask("Reason for putting the stage on hold:"); if (r) run("hold", { remarks: r }); },
+    resume: () => run("resume"),
+    complete: () => { const r = ask("Completion remarks (optional):"); if (r !== null) run("complete", { remarks: r }); },
+    transfer: async () => {
+      const depts = (await call("sibbc_servicedesk.api.service_departments", {})) || [];
+      const d = ask("Transfer to which department?\n" + depts.join(", "));
+      if (!d) return;
+      const r = ask("Handover remarks (optional):");
+      if (r === null) return;
+      run("transfer", { to_department: d, remarks: r });
+    },
+    send_back: () => { const r = ask("Reason for returning / rejecting:"); if (r) run("send_back", { reason: r }); },
+    request_confirmation: () => { const r = ask("Message to the requester (optional):"); if (r !== null) run("request_confirmation", { remarks: r }); },
+  };
+  const options = available
+    .filter((a) => handlers[a.action])
+    .map((a) => ({ label: a.label, onClick: handlers[a.action] }));
+  if (doc.sd_current_stage) {
+    options.push({ label: "Open stage record", onClick: () => window.open("/app/helpdesk-department-workflow-stage/" + doc.sd_current_stage, "_blank") });
+  }
+  options.push({ label: "Add activity", onClick: () => window.open("/app/helpdesk-activity-log/new?ticket=" + encodeURIComponent(doc.name), "_blank") });
+  return { actions: [{ group: "Stage actions", buttonLabel: "Workflow", options }] };
+}
+"""
+
+PORTAL_SCRIPT = r"""
+// Managed by sibbc_servicedesk (overwritten on migrate). Lets the requester confirm a delivered service.
+function setupForm({ doc, call, createToast }) {
+  if (!doc || doc.status !== "Awaiting Confirmation") return { actions: [] };
+  return {
+    actions: [
+      {
+        label: "Confirm completion",
+        variant: "solid",
+        onClick: async () => {
+          if (!window.confirm("Confirm that this request has been completed to your satisfaction?")) return;
+          try {
+            await call("sibbc_servicedesk.api.confirm_completion", { ticket: doc.name });
+            window.location.reload();
+          } catch (e) {
+            const msg = (e && e.messages && e.messages[0]) || "Could not confirm";
+            if (createToast) createToast({ message: msg, type: "error" });
+          }
+        },
+      },
+    ],
+  };
+}
+"""
+
+
+def ensure_form_scripts():
+	"""Managed HD Form Scripts (agent workflow dropdown, requester confirmation button)."""
+	for name, script, portal in ((AGENT_FORM_SCRIPT, AGENT_SCRIPT, 0), (PORTAL_FORM_SCRIPT, PORTAL_SCRIPT, 1)):
+		values = {
+			"dt": "HD Ticket",
+			"apply_to": "Form",
+			"enabled": 1,
+			"script": script.strip(),
+			"apply_to_customer_portal": portal,
+			"apply_on_new_page": 0,
+		}
+		if frappe.db.exists("HD Form Script", name):
+			doc = frappe.get_doc("HD Form Script", name)
+			if all(doc.get(k) == v for k, v in values.items() if k != "enabled"):
+				continue
+			doc.update({k: v for k, v in values.items() if k != "enabled"})  # admins may disable it
+		else:
+			doc = frappe.get_doc({"doctype": "HD Form Script", "name": name, **values})
+			doc.flags.name_set = True
+		doc.flags.ignore_permissions = True
+		doc.save() if not doc.is_new() else doc.insert(set_name=name)
 
 
 def configure_helpdesk_settings():
