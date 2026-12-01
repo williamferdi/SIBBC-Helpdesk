@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SIBBC Service Desk – Administrator Setup Guide</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm;
+    @bottom-left { content: "SIBBC Service Desk · Administrator Setup Guide"; font: 8pt "Segoe UI", Arial, sans-serif; color: #8a8f98; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt "Segoe UI", Arial, sans-serif; color: #8a8f98; }
+  }
+  @page :first { @bottom-left { content: none; } @bottom-right { content: none; } }
+  :root { --ink:#1d2433; --muted:#5b6472; --line:#dfe3ea; --accent:#1f5fae; --soft:#eef4fb; --warn:#fff6e5; --warnline:#e8a33d; --ok:#e9f7ef; --okline:#2e9a5b; }
+  * { box-sizing: border-box; }
+  body { font: 10pt/1.5 "Segoe UI", Arial, sans-serif; color: var(--ink); margin: 0; }
+  h1 { font-size: 20pt; margin: 0 0 4mm; color: var(--accent); }
+  h2 { font-size: 14pt; margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 2px solid var(--accent); color: var(--accent); break-after: avoid; }
+  h3 { font-size: 11pt; margin: 5mm 0 2mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; background: #f3f5f8; padding: 0 1mm; border-radius: 2px; }
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 8.5pt; background: #1d2433; color: #e6edf6; padding: 3mm 4mm; border-radius: 3px; white-space: pre-wrap; word-break: break-all; break-inside: avoid; margin: 0 0 3mm; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9pt; break-inside: auto; }
+  th, td { border: 1px solid var(--line); padding: 1.6mm 2.2mm; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  tr { break-inside: avoid; }
+  table.dense { font-size: 8.4pt; }
+  table.dense th, table.dense td { padding: 1.1mm 1.8mm; }
+  h2[style*="margin-top:0"] { margin-top: 0; }
+  .page-break { break-before: page; }
+  .step { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 3px; padding: 3mm 4mm 1mm; margin: 0 0 4mm; break-inside: avoid; }
+  .step-head { display: flex; align-items: baseline; gap: 3mm; margin-bottom: 1.5mm; }
+  .num { display: inline-block; min-width: 7mm; height: 7mm; line-height: 7mm; padding: 0 1.6mm; text-align: center; border-radius: 3.5mm; background: var(--accent); color: #fff; font-weight: 700; font-size: 9pt; white-space: nowrap; flex: none; }
+  .step-title { font-weight: 700; font-size: 11pt; }
+  .where { font-size: 8.8pt; color: var(--muted); margin-bottom: 2mm; }
+  .where b { color: var(--ink); }
+  .note { background: var(--soft); border-left: 3px solid var(--accent); padding: 2.2mm 3mm; margin: 0 0 3mm; font-size: 9.2pt; break-inside: avoid; }
+  .warn { background: var(--warn); border-left: 3px solid var(--warnline); padding: 2.2mm 3mm; margin: 0 0 3mm; font-size: 9.2pt; break-inside: avoid; }
+  .ok { background: var(--ok); border-left: 3px solid var(--okline); padding: 2.2mm 3mm; margin: 0 0 3mm; font-size: 9.2pt; break-inside: avoid; }
+  .check li { list-style: none; position: relative; padding-left: 1mm; }
+  .check li::before { content: "☐"; position: absolute; left: -5.5mm; font-size: 11pt; line-height: 1.2; }
+  .check { padding-left: 7mm; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .band { background: var(--accent); color: #fff; padding: 14mm 12mm; border-radius: 4px; margin-top: 30mm; }
+  .cover .band h1 { color: #fff; font-size: 26pt; margin-bottom: 3mm; }
+  .cover .band .sub { font-size: 13pt; opacity: .92; }
+  .cover .meta { font-size: 10pt; color: var(--muted); }
+  .cover .meta td { border: none; padding: 1mm 4mm 1mm 0; }
+  .toc { columns: 2; column-gap: 10mm; font-size: 9.6pt; }
+  .toc div { break-inside: avoid; padding: .6mm 0; }
+  .toc b { color: var(--accent); display: inline-block; min-width: 9mm; }
+  .phase { font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 8mm 0 0; }
+  .small { font-size: 8.8pt; color: var(--muted); }
+  .kbd { border: 1px solid #c8ced8; border-bottom-width: 2px; border-radius: 3px; padding: 0 1.2mm; font-size: 8.6pt; background: #fafbfc; }
+</style>
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<section class="cover">
+  <div class="band">
+    <h1>SIBBC Service Desk</h1>
+    <div class="sub">Administrator Setup Guide — step by step, from installation to go-live</div>
+  </div>
+  <div>
+    <table class="meta">
+      <tr><td><b>System</b></td><td>Centralized Multi-Department Helpdesk, Workflow, SLA and Performance Monitoring System</td></tr>
+      <tr><td><b>Site</b></td><td>https://erp.sibbc.org (Frappe v15 · Frappe Helpdesk 1.32 · app <span class="mono">sibbc_servicedesk</span>)</td></tr>
+      <tr><td><b>Departments</b></td><td>IT · Civil · Maintenance · Printing · Media · Payments</td></tr>
+      <tr><td><b>Audience</b></td><td>Helpdesk Administrator / System Manager</td></tr>
+      <tr><td><b>Edition</b></td><td>December 2026</td></tr>
+    </table>
+    <p class="small">Companion documents in the application repository (<span class="mono">docs/</span>): INSTALL.md, ADMIN_GUIDE.md, USER_GUIDE.md, TECHNICAL.md, TEST_REPORT.md, OPERATIONS.md.</p>
+  </div>
+</section>
+
+<!-- ============================== CONTENTS ============================== -->
+<section class="page-break">
+  <h1>Contents</h1>
+  <div class="toc">
+    <div><b>0</b>Before you start</div>
+    <div class="phase">Part A — Clean up</div>
+    <div><b>1</b>Sign in and find your way around</div>
+    <div><b>2</b>Remove demo and sample data</div>
+    <div class="phase">Part B — Organisation</div>
+    <div><b>3</b>Confirm the working calendar</div>
+    <div><b>4</b>Create staff user accounts</div>
+    <div><b>5</b>Register Helpdesk agents</div>
+    <div><b>6</b>Configure the six service departments</div>
+    <div><b>7</b>Fill the Helpdesk teams</div>
+    <div><b>8</b>Add requesting departments</div>
+    <div class="phase">Part C — Requesters</div>
+    <div><b>9</b>Create requester accounts</div>
+    <div><b>10</b>Create employee profiles (single or bulk)</div>
+    <div class="phase">Part D — Service rules</div>
+    <div><b>11</b>Service categories and routes</div>
+    <div><b>12</b>SLA rules and department targets</div>
+    <div><b>13</b>Approvers and finance access</div>
+    <div><b>14</b>Service Desk Settings (pause rules)</div>
+    <div><b>15</b>Escalation rules</div>
+    <div class="phase">Part E — Channels and launch</div>
+    <div><b>16</b>Support mailbox (e-mail)</div>
+    <div><b>17</b>Pilot test ticket, end to end</div>
+    <div><b>18</b>Go-live checklist</div>
+    <div class="phase">Appendices</div>
+    <div><b>A</b>Roles and what each can see</div>
+    <div><b>B</b>Seeded configuration reference</div>
+    <div><b>C</b>Server commands</div>
+    <div><b>D</b>Troubleshooting</div>
+  </div>
+</section>
+
+<section class="page-break">
+  <h2 style="margin-top:0">0. Before you start</h2>
+  <h3>What you need</h3>
+  <ul class="check">
+    <li>The <b>Administrator</b> password of erp.sibbc.org (set when the site was created), or a user with the <b>System Manager</b> role.</li>
+    <li>A list of staff per service department: who is the <b>head</b>, the <b>coordinator</b>, the <b>agents</b>.</li>
+    <li>A list of <b>approvers</b> (who approves financial, purchase, technical, administrative and management requests) and who may see <b>approval amounts</b>.</li>
+    <li>A list of <b>employees</b> who will raise requests: name, e-mail, employee ID, department.</li>
+    <li>The organisation's <b>holiday list</b> for the current and next year, and the decision on a <b>lunch break</b>.</li>
+    <li>Details of the <b>support mailbox</b> (address, IMAP/SMTP server, password) if requests by e-mail are wanted.</li>
+    <li>Management's agreed <b>SLA targets</b> (the system ships with placeholders, see Appendix B).</li>
+  </ul>
+  <h3>Two screens you will use</h3>
+  <table>
+    <tr><th style="width:26%">Screen</th><th style="width:30%">Address</th><th>Used for</th></tr>
+    <tr><td><b>Desk</b> (administration)</td><td><span class="mono">https://erp.sibbc.org/app</span></td><td>All configuration in this guide, dashboards and reports.</td></tr>
+    <tr><td><b>Helpdesk</b> (agents and portal)</td><td><span class="mono">https://erp.sibbc.org/helpdesk</span></td><td>Agents work tickets; employees raise and follow their requests.</td></tr>
+  </table>
+  <div class="note"><b>Tip — finding any screen.</b> In the Desk, click the search bar at the top (or press <span class="kbd">Ctrl</span>+<span class="kbd">G</span>) and type the record type, e.g. <i>Helpdesk Department</i>, then choose <i>Helpdesk Department List</i>. Every step below also gives the direct address (the part after <span class="mono">erp.sibbc.org</span>).</div>
+  <div class="note"><b>Working time.</b> All targets and durations are in <b>working hours</b> of the organisation calendar (Mon–Fri 09:00–17:00, Asia/Kolkata, holidays excluded). "8 h" therefore means one working day.</div>
+</section>
+
+<!-- ============================== PART A ============================== -->
+<section class="page-break">
+  <div class="phase">Part A — Clean up</div>
+  <h2>1. Sign in and find your way around</h2>
+  <div class="step">
+    <div class="step-head"><span class="num">1.1</span><span class="step-title">Sign in</span></div>
+    <div class="where">Where: <b>https://erp.sibbc.org/login</b></div>
+    <ol>
+      <li>Sign in as <b>Administrator</b>.</li>
+      <li>Go to <b>/app</b>. In the left sidebar you will find three workspaces created by the Service Desk:</li>
+    </ol>
+    <table>
+      <tr><th style="width:30%">Workspace</th><th>Contents</th></tr>
+      <tr><td><b>Service Desk</b></td><td>Management dashboard (18 figures, 4 charts), all 42 MIS reports, links to every record type and to setup.</td></tr>
+      <tr><td><b>Service Desk Operations</b></td><td>Today's work: new, unassigned, due, overdue, pending approvals / clarifications / handovers, waiting materials, awaiting confirmation.</td></tr>
+      <tr><td><b>Service Desk Approvals</b></td><td>My pending / overdue approvals and the approval reports.</td></tr>
+    </table>
+    <p>The <b>Setup</b> card at the bottom of the <i>Service Desk</i> workspace links to every configuration screen used in this guide.</p>
+  </div>
+
+  <h2>2. Remove demo and sample data</h2>
+  <div class="warn">Do this <b>first</b>. The demo scenario makes demo users the coordinators and team members of <b>Media</b> and <b>Printing</b>; real tickets would otherwise be assigned to them.</div>
+  <div class="step">
+    <div class="step-head"><span class="num">2.1</span><span class="step-title">Remove the demo walkthrough (ticket "DEMO – Annual day posters")</span></div>
+    <div class="where">Where: server shell (user <b>theiox</b>) — see Appendix C</div>
+    <pre>cd ~/helpdesk-bench
+bench --site erp.sibbc.org execute sibbc_servicedesk.demo.remove_demo</pre>
+    <p>This deletes the demo ticket with all its stages, approvals, clarifications, activities and logs, the four <span class="mono">sd.demo.*</span> users, and clears them from the Media / Printing departments and teams. To show the demo again later: <span class="mono">…execute sibbc_servicedesk.demo.load_demo</span>.</p>
+  </div>
+  <div class="step">
+    <div class="step-head"><span class="num">2.2</span><span class="step-title">Delete Helpdesk's sample ticket</span></div>
+    <div class="where">Where: <b>/app/hd-ticket/0001</b></div>
+    <ol>
+      <li>Open ticket <b>0001 "Welcome to Helpdesk"</b>.</li>
+      <li>Click the <b>⋯</b> menu (top right) → <b>Delete</b> → confirm.</li>
+    </ol>
+    <p class="small">It would otherwise be counted as an open, unrouted ticket on every dashboard.</p>
+  </div>
+  <div class="step">
+    <div class="step-head"><span class="num">2.3</span><span class="step-title">Optional: Helpdesk's default teams</span></div>
+    <div class="where">Where: <b>/app/hd-team</b></div>
+    <p>Helpdesk created two example teams, <b>Billing</b> and <b>Product Experts</b>. They are not used by the Service Desk. Open each and tick <b>Disabled</b> (or delete them) so agents do not pick them by mistake.</p>
+  </div>
+</section>
+
+<!-- ============================== PART B ============================== -->
+<section class="page-break">
+  <div class="phase">Part B — Organisation</div>
+  <h2>3. Confirm the working calendar</h2>
+  <div class="step">
+    <div class="step-head"><span class="num">3.1</span><span class="step-title">Open the organisation calendar</span></div>
+    <div class="where">Where: <b>/app/helpdesk-working-calendar/SIBBC Standard</b></div>
+    <p>It is the default calendar (<i>Default Organisation Calendar</i> ticked), time zone <b>Asia/Kolkata</b>, with Monday–Friday 09:00–17:00 under <b>Weekly Working Hours</b>. Change these rows only if the official hours change.</p>
+  </div>
+  <div class="step">
+    <div class="step-head"><span class="num">3.2</span><span class="step-title">Enter the holidays</span></div>
+    <ol>
+      <li>In <b>Holidays</b>, click <b>Add Row</b> for each organisation holiday: <i>Date</i> and <i>Description</i>.</li>
+      <li>Add the current year and the next year. Weekends do not need to be entered (they have no working hours).</li>
+    </ol>
+  </div>
+  <div class="step">
+    <div class="step-head"><span class="num">3.3</span><span class="step-title">Decide on the lunch break (open decision in the specification)</span></div>
+    <p>No break is configured, so the working day is 8 hours. If management decides to deduct lunch, add a row under <b>Breaks</b>: <i>Applies To</i> = All Days, e.g. 13:00–13:30. Leave empty to keep no deduction.</p>
+  </div>
+  <div class="step">
+    <div class="step-head"><span class="num">3.4</span><span class="step-title">Special days and temporary changes (when needed)</span></div>
+    <ul>
+      <li><b>Special Working Days</b> — a normally closed day that is worked (date + hours), e.g. a working Saturday.</li>
+      <li><b>Temporary Changes</b> — a date range with different hours, or tick <i>Closed</i> for an unplanned closure. Later rows win.</li>
+    </ul>
+  </div>
+  <div class="step">
+    <div class="step-head"><span class="num">3.5</span><span class="step-title">Save</span></div>
+    <p>Saving also updates Helpdesk's own SLA ("Standard") and its holiday list <i>SIBBC Service Desk Holidays</i>, so the due badges in the agent screens agree with the Service Desk.</p>
+  </div>
+  <div class="note">A department that works different hours can have its own calendar: create another <i>Helpdesk Working Calendar</i> and select it in that department (Step 6).</div>
+
+  <h2>4. Create staff user accounts</h2>
+  <div class="step">
+    <div class="step-head"><span class="num">4.1</span><span class="step-title">Create one user per staff member</span></div>
+    <div class="where">Where: <b>/app/user/new</b> (or <b>/app/data-import</b> for many — see 10.3)</div>
+    <ol>
+      <li><b>Email</b>, <b>First Name</b>, <b>Last Name</b>. User Type stays <b>System User</b>.</li>
+      <li>Under <b>Roles</b>, tick the roles from the table below. Save.</li>
+      <li>Under <b>Settings → Change Password</b> set a first password, or tick <b>Send Welcome Email</b> once e-mail is configured (Step 16).</li>
+    </ol>
+    <table>
+      <tr><th style="width:32%">Person</th><th>Roles to tick</th></tr>
+      <tr><td>Agent (does the work)</td><td><b>Agent</b></td></tr>
+      <tr><td>Department coordinator</td><td><b>Agent</b>, <b>Department Coordinator</b></td></tr>
+      <tr><td>Department head</td><td><b>Agent</b>, <b>Department Head</b></td></tr>
+      <tr><td>Approver</td><td><b>Approver</b> (+ <b>Helpdesk Finance</b> if they may see amounts)</td></tr>
+      <tr><td>Management</td><td><b>Management Viewer</b></td></tr>
+      <tr><td>Service Desk administrator</td><td><b>Helpdesk Administrator</b> (+ <b>Agent</b> to also work tickets)</td></tr>
+    </table>
+    <div class="note">A person can hold several roles (e.g. a head who also approves: Agent + Department Head + Approver).</div>
+  </div>
+
+  <h2>5. Register Helpdesk agents</h2>
+  <div class="step">
+    <div class="step-head"><span class="num">5.1</span><span class="step-title">Create an HD Agent for everyone who works tickets</span></div>
+    <div class="where">Where: <b>/app/hd-agent/new</b> — or Helpdesk → admin settings → <i>Agents</i> → invite</div>
+    <ol>
+      <li>Select the <b>User</b>, enter the <b>Agent Name</b>, keep <b>Is Active</b> ticked. Save.</li>
+      <li>Repeat for every agent, coordinator and head who will open tickets in Helpdesk.</li>
+    </ol>
+    <p class="small">Without an active HD Agent record a person cannot reply to tickets as an agent.</p>
+  </div>
+</section>
+
+<section class="page-break">
+  <h2>6. Configure the six service departments</h2>
+  <p>IT, Civil, Maintenance, Printing, Media and Payments already exist, each linked to a Helpdesk team of the same name. Repeat this step for each of them.</p>
+  <div class="step">
+    <div class="step-head"><span class="num">6.1</span><span class="step-title">Open the department</span></div>
+    <div class="where">Where: <b>/app/helpdesk-department</b> → e.g. <b>Media</b></div>
+    <p>Check: <i>Service Department</i> ticked, <i>Helpdesk Team</i> = the department's team. For <b>Payments</b>, <i>Handles Financial Information</i> is ticked.</p>
+  </div>
+  <div class="step">
+    <div class="step-head"><span class="num">6.2</span><span class="step-title">Set the responsible people</span></div>
+    <ul>
+      <li><b>Department Head</b> — receives level-2 escalations and can approve closure exceptions.</li>
+      <li><b>Primary Coordinator</b> — receives new tickets and transfers to accept, and level-1 escalations.</li>
+    </ul>
+  </div>
+  <div class="step">
+    <div class="step-head"><span class="num">6.3</span><span class="step-title">Add the members</span></div>
+    <p>Under <b>Members</b>, add one row per person with <b>Role in Department</b>:</p>
+    <table>
+      <tr><th style="width:22%">Role in Department</th><th>Effect</th></tr>
+      <tr><td>Agent</td><td>Can start, hold, complete work and record activities for this department; sees its records.</td></tr>
+      <tr><td>Coordinator</td><td>Additionally accepts, assigns, transfers and returns tickets (more than one coordinator is allowed).</td></tr>
+      <tr><td>Head</td><td>Like coordinator; receives head escalations; approves closure exceptions.</td></tr>
+      <tr><td>Approver / Member</td><td>Sees the department's records (no workflow actions).</td></tr>
+    </table>
+  </div>
+  <div class="step">
+    <div class="step-head"><span class="num">6.4</span><span class="step-title">Department SLA targets (working hours)</span></div>
+    <table>
+      <tr><th>Field</th><th>Default</th><th>Meaning</th></tr>
+      <tr><td>Transfer Acceptance Target</td><td>4</td><td>Time to accept a new ticket or incoming transfer.</td></tr>
+      <tr><td>Queue Waiting Target</td><td>8</td><td>Time from acceptance to start of work.</td></tr>
+      <tr><td>Processing Target</td><td>16</td><td>Working time on the stage, excluding approved waits.</td></tr>
+      <tr><td>Handover Acceptance Target</td><td>4</td><td>Time for the next department to accept a handover.</td></tr>
+    </table>
+    <p>Optionally choose a <b>Working Calendar</b> if this department keeps different hours. Save.</p>
+  </div>
+
+  <h2>7. Fill the Helpdesk teams</h2>
+  <div class="step">
+    <div class="step-head"><span class="num">7.1</span><span class="step-title">Add agents to each department's team</span></div>
+    <div class="where">Where: <b>/app/hd-team</b> → e.g. <b>Media</b> — or Helpdesk → admin settings → <i>Teams</i></div>
+    <ol>
+      <li>Add every agent, coordinator and head of the department under <b>Users</b>. Save.</li>
+      <li>Repeat for all six teams.</li>
+    </ol>
+    <div class="note">Agents only see tickets of their own teams ("restrict tickets by agent group" is on). A team <b>with</b> members automatically assigns new tickets round-robin; an <b>empty</b> team keeps auto-assignment switched off until members are added.</div>
+  </div>
+
+  <h2>8. Add requesting departments</h2>
+  <div class="step">
+    <div class="step-head"><span class="num">8.1</span><span class="step-title">Create the departments employees belong to</span></div>
+    <div class="where">Where: <b>/app/helpdesk-department/new</b></div>
+    <ol>
+      <li>Enter the <b>Department Name</b> (e.g. Administration, Academics, Accounts) and an optional <b>Code</b>.</li>
+      <li>Leave <b>Service Department</b> unticked. Save.</li>
+    </ol>
+    <p class="small">These are used on employee profiles and as the "Requesting Department" in reports. A service department (e.g. IT) can also be a requesting department for its own staff.</p>
+  </div>
+</section>
+
+<!-- ============================== PART C ============================== -->
+<section class="page-break">
+  <div class="phase">Part C — Requesters</div>
+  <h2>9. Create requester accounts</h2>
+  <div class="step">
+    <div class="step-head"><span class="num">9.1</span><span class="step-title">One portal user per employee</span></div>
+    <div class="where">Where: <b>/app/user/new</b> (or bulk via Data Import, 10.3)</div>
+    <ol>
+      <li><b>Email</b>, <b>First Name</b>, <b>Last Name</b>; set <b>User Type</b> = <b>Website User</b>. No roles are needed here.</li>
+      <li>Set a first password (Settings → Change Password) or send the welcome e-mail once e-mail works.</li>
+    </ol>
+    <p class="small">Employees who are also staff already have a System User from Step 4 — do not create a second account.</p>
+  </div>
+
+  <h2>10. Create employee profiles</h2>
+  <div class="step">
+    <div class="step-head"><span class="num">10.1</span><span class="step-title">Single profile</span></div>
+    <div class="where">Where: <b>/app/helpdesk-employee-profile/new</b></div>
+    <ol>
+      <li><b>Employee ID</b> (stored in capitals), <b>User</b>, <b>Department</b> (requesting department), optional <b>Designation</b> and <b>Phone</b>. Keep <b>Active</b> ticked.</li>
+      <li>Save.</li>
+    </ol>
+    <div class="ok">Saving a profile automatically gives the user Helpdesk's <b>HD Customer</b> portal role, so the employee can raise, read and reply to their own tickets. Tickets then show the employee ID and requesting department automatically.</div>
+  </div>
+  <div class="step">
+    <div class="step-head"><span class="num">10.2</span><span class="step-title">Staff who also raise requests</span></div>
+    <p>Create a profile for staff members too (with their own department), so their requests carry an employee ID and requesting department.</p>
+  </div>
+  <div class="step">
+    <div class="step-head"><span class="num">10.3</span><span class="step-title">Bulk import (many employees)</span></div>
+    <div class="where">Where: <b>/app/data-import/new</b></div>
+    <ol>
+      <li><b>Users first:</b> Document Type <b>User</b>, Import Type <b>Insert New Records</b> → <b>Download Template</b> → fill <i>Email, First Name, Last Name, User Type (Website User)</i> → upload → <b>Start Import</b>.</li>
+      <li><b>Then profiles:</b> Document Type <b>Helpdesk Employee Profile</b> → template columns <i>Employee ID, User, Department, Designation, Phone, Active</i> → upload → <b>Start Import</b>.</li>
+      <li>Check the import log for failed rows (usually an unknown department name or a user that does not exist yet).</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================== PART D ============================== -->
+<section class="page-break">
+  <div class="phase">Part D — Service rules</div>
+  <h2>11. Service categories and routes</h2>
+  <p>The requester picks a <b>Service Category</b> on the portal; the category decides the service department, default priority and route. Seven starter categories exist (Appendix B).</p>
+  <div class="step">
+    <div class="step-head"><span class="num">11.1</span><span class="step-title">Create or edit a category</span></div>
+    <div class="where">Where: <b>/app/helpdesk-service-category</b></div>
+    <table>
+      <tr><th style="width:30%">Field</th><th>What to enter</th></tr>
+      <tr><td>Category Name</td><td>Text shown to employees, e.g. "IT - Laptop repair".</td></tr>
+      <tr><td>Parent Category</td><td>Set it to make this a <b>subcategory</b> (e.g. parent "IT - General"). Tick <i>Is Category Group</i> on a parent that should not be selectable itself.</td></tr>
+      <tr><td>Service Department</td><td>Department that receives the ticket.</td></tr>
+      <tr><td>Default Priority</td><td>Used when the requester does not choose one.</td></tr>
+      <tr><td>Default Department Route</td><td>Ordered departments and stage types, e.g. Media (Design) → Printing (Production).</td></tr>
+      <tr><td>Requires Approval / Approval Type</td><td>If ticked, the ticket cannot be resolved until an approval is <b>Approved</b>.</td></tr>
+      <tr><td>Disabled</td><td>Hides the category from the portal.</td></tr>
+    </table>
+  </div>
+
+  <h2>12. SLA rules and targets</h2>
+  <div class="step">
+    <div class="step-head"><span class="num">12.1</span><span class="step-title">Review the priority rules</span></div>
+    <div class="where">Where: <b>/app/helpdesk-sla-rule</b></div>
+    <p>Four rules exist (<i>Priority - Urgent / High / Medium / Low</i>); <i>Priority - Medium</i> is the fallback. Replace the placeholder hours with management's targets:</p>
+    <table>
+      <tr><th>Target (working hours)</th><th>Measured from → to</th></tr>
+      <tr><td>First Response</td><td>Ticket registered → first agent reply</td></tr>
+      <tr><td>Resolution</td><td>Registered → resolved, minus excluded waiting (Step 14)</td></tr>
+      <tr><td>Department Acceptance / Processing</td><td>Overrides the department targets when &gt; 0</td></tr>
+      <tr><td>Approval Decision</td><td>Approval requested → decided</td></tr>
+      <tr><td>Requester Clarification Response</td><td>Question asked → requester answered</td></tr>
+      <tr><td>Final Handover / Requester Confirmation</td><td>Delivered → requester confirmed</td></tr>
+      <tr><td>Warn At (%)</td><td>Share of a target after which "due soon" warnings start</td></tr>
+    </table>
+  </div>
+  <div class="step">
+    <div class="step-head"><span class="num">12.2</span><span class="step-title">Add specific rules (optional)</span></div>
+    <p>Create a rule with <b>Priority</b>, <b>Service Department</b> and/or <b>Category</b> filled. Empty means "any". The <b>most specific</b> enabled rule wins: category beats department, department beats priority. Example: <i>Payments – Urgent</i> with Resolution 4 h.</p>
+    <p class="small">Saving a priority-only rule also updates the matching priority in Helpdesk's own SLA.</p>
+  </div>
+
+  <h2>13. Approvers and finance access</h2>
+  <div class="step">
+    <div class="step-head"><span class="num">13.1</span><span class="step-title">Make approvers selectable</span></div>
+    <ol>
+      <li>Give every approver the <b>Approver</b> role (Step 4). Only users with this role can be chosen as approver, and only the named approver can decide.</li>
+      <li>Create an <b>employee profile</b> for each approver so their <i>Approver Department</i> fills in automatically.</li>
+      <li>Give <b>Helpdesk Finance</b> to people who may see approval <b>amounts</b> (hidden from everyone else).</li>
+    </ol>
+    <div class="note">Nobody can approve their own request. Coordinators of the requesting department can reassign a pending approval; the history is kept.</div>
+  </div>
+</section>
+
+<section class="page-break">
+  <h2>14. Service Desk Settings — pause rules</h2>
+  <div class="step">
+    <div class="step-head"><span class="num">14.1</span><span class="step-title">Open the settings</span></div>
+    <div class="where">Where: <b>/app/helpdesk-service-desk-settings</b></div>
+    <table>
+      <tr><th style="width:38%">Setting</th><th style="width:20%">Default</th><th>Meaning</th></tr>
+      <tr><td>Default Working Calendar</td><td>SIBBC Standard</td><td>Calendar for all working-hour figures.</td></tr>
+      <tr><td>Fallback SLA Rule</td><td>Priority - Medium</td><td>Used when no rule matches.</td></tr>
+      <tr><td>Pause Department SLA While Waiting For Requester</td><td>On</td><td rowspan="3">Waiting is <b>always recorded</b>. When on, that waiting is <b>excluded</b> from department processing time and ticket resolution time (the department is not blamed). Manual holds always count as department time.</td></tr>
+      <tr><td>… While Waiting For Approval</td><td>On</td></tr>
+      <tr><td>… While Waiting For Vendor / Material</td><td>On</td></tr>
+      <tr><td>Reminder Before Due (h)</td><td>1</td><td>Lead time for reminders.</td></tr>
+      <tr><td>Flag Tickets With No Update After (h)</td><td>16</td><td>"No recent update" alert and dashboard figure.</td></tr>
+      <tr><td>Flag Repeated Returns / Transfers At Count</td><td>2</td><td>Rework alert threshold.</td></tr>
+      <tr><td>Escalations Enabled</td><td>On</td><td>Master switch for reminders and escalations.</td></tr>
+      <tr><td>Performance Targets</td><td>95 % / 95 % / 5 % / 4.5</td><td>SLA compliance, first response, reopened below, satisfaction (shown on the MIS report).</td></tr>
+    </table>
+  </div>
+
+  <h2>15. Escalation rules</h2>
+  <div class="step">
+    <div class="step-head"><span class="num">15.1</span><span class="step-title">Review the 20 seeded rules</span></div>
+    <div class="where">Where: <b>/app/helpdesk-escalation-rule</b> (full list in Appendix B)</div>
+    <p>Each rule has a <b>Trigger</b>, an <b>Offset</b> (working hours before / after the due time), <b>Repeat Every</b>, a <b>Level</b> (0 = reminder, 1 coordinator, 2 head, 3 management), who to <b>notify</b>, and optionally <b>Record an automatic Delay Log</b>. Optional filters: <i>Department</i>, <i>Ticket Priority</i>.</p>
+    <ol>
+      <li>Adjust offsets and recipients to match the agreed escalation policy; untick <b>Enabled</b> to switch a rule off.</li>
+      <li>To create a department-specific variant, duplicate a rule and set the <b>Department</b> filter.</li>
+    </ol>
+    <p class="small">The engine runs every 15 minutes. Each notification is logged in <i>Helpdesk Escalation Log</i> and is not repeated before the repeat interval.</p>
+  </div>
+
+</section>
+
+<section class="page-break">
+  <div class="phase">Part E — Channels and launch</div>
+  <h2>16. Support mailbox (e-mail)</h2>
+  <div class="step">
+    <div class="step-head"><span class="num">16.1</span><span class="step-title">Connect the mailbox</span></div>
+    <div class="where">Where: Helpdesk → admin settings → <b>Email Accounts</b> (recommended) — or <b>/app/email-account/new</b></div>
+    <ol>
+      <li>Add the support address (e.g. helpdesk@sibbc.org), choose the provider or enter IMAP/SMTP servers, and type the mailbox password yourself.</li>
+      <li>Enable <b>incoming</b> (each new e-mail becomes a ticket; replies join the ticket) and <b>outgoing</b> as the default sending account.</li>
+      <li>Save and send a test e-mail to the address; a new ticket should appear within a few minutes.</li>
+    </ol>
+    <div class="note">Without a mailbox the system still works: clarification questions appear in the portal thread and staff receive in-app notifications (bell icon), but nothing is e-mailed. E-mail tickets have no category, so a coordinator sets the <i>Service Category</i> (which routes the ticket).</div>
+  </div>
+</section>
+
+<section class="page-break">
+  <h2>17. Pilot test ticket, end to end</h2>
+  <p>Do one complete run with real people before announcing the service. Use a pilot employee and the Media → Printing route.</p>
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:22%">Who</th><th>Action and what to check</th></tr>
+    <tr><td>1</td><td>Employee</td><td>At <b>/helpdesk</b> raise a ticket with category <i>Design and Printing</i>. ✔ A ticket number is shown.</td></tr>
+    <tr><td>2</td><td>Media coordinator</td><td>Receives a notification. In Helpdesk open the ticket → <b>Workflow</b> → <b>Accept for Media</b> → <b>Assign employee</b>.</td></tr>
+    <tr><td>3</td><td>Media agent</td><td><b>Workflow → Add activity</b>, start it. <b>Ask requester for clarification</b> with a question. ✔ Ticket shows <i>Awaiting Requester</i>.</td></tr>
+    <tr><td>4</td><td>Employee</td><td>Replies on the ticket in the portal. ✔ The clarification becomes <i>Responded</i>; the agent is notified.</td></tr>
+    <tr><td>5</td><td>Media agent</td><td><b>Request approval</b> (approver with the Approver role). ✔ Ticket shows <i>Awaiting Approval</i>.</td></tr>
+    <tr><td>6</td><td>Approver</td><td>Workspace <i>Service Desk Approvals</i> → open → <b>Decide → Approve</b>.</td></tr>
+    <tr><td>7</td><td>Media coordinator</td><td>Complete the activity, <b>Complete stage</b>, <b>Transfer to department → Printing</b>.</td></tr>
+    <tr><td>8</td><td>Printing coordinator</td><td><b>Accept</b>, assign, start, complete, then <b>Ask requester to confirm</b>.</td></tr>
+    <tr><td>9</td><td>Employee</td><td>Click <b>Confirm completion</b>, rate 1–5. ✔ Ticket <i>Resolved</i>.</td></tr>
+    <tr><td>10</td><td>Administrator</td><td>Open the ticket's <b>Service Desk</b> tab and the reports <i>Multi-Department Ticket History</i> (path "Media → Printing") and <i>Department Workflow Stage Register</i>. ✔ Times are in working hours and look plausible.</td></tr>
+  </table>
+  <p class="small">Afterwards delete the pilot ticket if it should not count in the statistics (/app/hd-ticket → open → ⋯ → Delete), or keep it as a reference.</p>
+</section>
+
+<section class="page-break">
+  <h2 style="margin-top:0">18. Go-live checklist</h2>
+  <ul class="check">
+    <li>Demo data removed; sample ticket 0001 deleted; unused Helpdesk teams disabled (Step 2).</li>
+    <li>Calendar: holidays for this and next year entered; lunch-break decision applied (Step 3).</li>
+    <li>All staff have user accounts with the right roles (Step 4) and active HD Agent records (Step 5).</li>
+    <li>Each of the six departments has a head, a coordinator, members and agreed targets (Step 6).</li>
+    <li>Each department's HD Team has its agents (Step 7).</li>
+    <li>Requesting departments created (Step 8); all employees have accounts and profiles (Steps 9–10).</li>
+    <li>Categories reviewed, subcategories added, routes and approval requirements set (Step 11).</li>
+    <li>SLA hours confirmed by management (Step 12); approvers and finance access set (Step 13).</li>
+    <li>Pause rules and targets confirmed (Step 14); escalation rules reviewed (Step 15).</li>
+    <li>Support mailbox connected and tested, or the decision to start portal-only recorded (Step 16).</li>
+    <li>Pilot ticket completed successfully (Step 17).</li>
+    <li>Nightly backup of erp.sibbc.org with files scheduled (Appendix C) and a restore tested once.</li>
+    <li>Staff briefed with the user guide (USER_GUIDE.md); the portal address announced to employees.</li>
+  </ul>
+</section>
+
+<!-- ============================== APPENDICES ============================== -->
+<section class="page-break">
+  <h2>Appendix A — Roles and what each can see</h2>
+  <table>
+    <tr><th style="width:24%">Role</th><th style="width:38%">Can do</th><th>Sees</th></tr>
+    <tr><td>System Manager / Helpdesk Administrator</td><td>All configuration; approve closure exceptions</td><td>Everything</td></tr>
+    <tr><td>Management Viewer</td><td>Dashboards and reports (read only)</td><td>Everything, organisation-wide</td></tr>
+    <tr><td>Department Head</td><td>Coordinator actions; approve closure exceptions</td><td>Own departments' records and tickets they handled</td></tr>
+    <tr><td>Department Coordinator</td><td>Accept, assign, transfer, return, ask for confirmation</td><td>Own departments' records</td></tr>
+    <tr><td>Agent</td><td>Work tickets, activities, holds, clarifications, approval requests</td><td>Own teams' tickets; own departments' records; items assigned to them</td></tr>
+    <tr><td>Approver</td><td>Approve / reject / return their approvals</td><td>Approvals addressed to them</td></tr>
+    <tr><td>Helpdesk Finance</td><td>—</td><td>Approval amounts (field-level)</td></tr>
+    <tr><td>Employee (HD Customer)</td><td>Raise tickets, answer clarifications, confirm and rate</td><td>Own tickets in the portal</td></tr>
+  </table>
+  <p class="small">Permissions are enforced on the server for every record, list, report and dashboard figure, not only hidden on screen. Workflow fields (status, timestamps, minutes) cannot be edited by anyone; history records cannot be deleted except by System Manager.</p>
+</section>
+
+<section class="page-break">
+  <h2 style="margin-top:0">Appendix B — Seeded configuration reference</h2>
+  <h3>Priority SLA rules (placeholders — confirm with management)</h3>
+  <table>
+    <tr><th>Rule</th><th>First response</th><th>Resolution</th><th>Approval</th><th>Clarification</th><th>Final handover</th></tr>
+    <tr><td>Priority - Urgent</td><td>1 h</td><td>8 h</td><td>4 h</td><td>8 h</td><td>8 h</td></tr>
+    <tr><td>Priority - High</td><td>2 h</td><td>16 h</td><td>4 h</td><td>8 h</td><td>8 h</td></tr>
+    <tr><td>Priority - Medium (fallback)</td><td>4 h</td><td>24 h</td><td>4 h</td><td>8 h</td><td>8 h</td></tr>
+    <tr><td>Priority - Low</td><td>8 h</td><td>40 h</td><td>4 h</td><td>8 h</td><td>8 h</td></tr>
+  </table>
+  <h3>Starter service categories</h3>
+  <table>
+    <tr><th>Category</th><th>Service department</th><th>Route</th><th>Approval</th></tr>
+    <tr><td>IT - General</td><td>IT</td><td>IT (Processing)</td><td>—</td></tr>
+    <tr><td>Civil - General</td><td>Civil</td><td>Civil (Processing)</td><td>—</td></tr>
+    <tr><td>Maintenance - General</td><td>Maintenance</td><td>Maintenance (Processing)</td><td>—</td></tr>
+    <tr><td>Printing - General</td><td>Printing</td><td>Printing (Production)</td><td>—</td></tr>
+    <tr><td>Media - General</td><td>Media</td><td>Media (Design)</td><td>—</td></tr>
+    <tr><td>Payments - General</td><td>Payments</td><td>Payments (Processing)</td><td>Financial, required</td></tr>
+    <tr><td>Design and Printing</td><td>Media</td><td>Media (Design) → Printing (Production)</td><td>—</td></tr>
+  </table>
+</section>
+
+<section class="page-break">
+  <h3 style="margin-top:0">Appendix B (continued) — Escalation rules</h3>
+  <table class="dense">
+    <tr><th style="width:31%">Rule</th><th style="width:21%">Trigger</th><th>Offset</th><th>Repeat</th><th>Level</th><th style="width:22%">Notifies</th><th>Delay log</th></tr>
+    <tr><td>Transfer not accepted - coordinator</td><td>Transfer Not Accepted</td><td>0</td><td>4 h</td><td>1</td><td>Coordinator</td><td>Yes</td></tr>
+    <tr><td>Transfer not accepted - head</td><td>Transfer Not Accepted</td><td>+4 h</td><td>8 h</td><td>2</td><td>Head</td><td>—</td></tr>
+    <tr><td>Accepted but not started</td><td>Accepted Not Started</td><td>+4 h</td><td>8 h</td><td>1</td><td>Coordinator, assignee</td><td>Yes</td></tr>
+    <tr><td>Excessive queue waiting</td><td>Excessive Queue Waiting</td><td>0</td><td>8 h</td><td>1</td><td>Coordinator, head</td><td>Yes</td></tr>
+    <tr><td>Processing SLA breach - team</td><td>Processing SLA Breach</td><td>0</td><td>8 h</td><td>1</td><td>Assignee, coordinator</td><td>Yes</td></tr>
+    <tr><td>Processing SLA breach - head</td><td>Processing SLA Breach</td><td>+8 h</td><td>8 h</td><td>2</td><td>Head</td><td>—</td></tr>
+    <tr><td>Processing SLA breach - management</td><td>Processing SLA Breach</td><td>+16 h</td><td>16 h</td><td>3</td><td>Management</td><td>—</td></tr>
+    <tr><td>Activity over estimate</td><td>Activity Over Estimate</td><td>0</td><td>once</td><td>1</td><td>Assignee, coordinator</td><td>Yes</td></tr>
+    <tr><td>Handover overdue</td><td>Handover Overdue</td><td>+2 h</td><td>8 h</td><td>1</td><td>Assignee, coordinator</td><td>Yes</td></tr>
+    <tr><td>Approval reminder</td><td>Approval Due Soon</td><td>1 h before</td><td>once</td><td>0</td><td>Approver</td><td>—</td></tr>
+    <tr><td>Approval overdue - approver</td><td>Approval Overdue</td><td>0</td><td>4 h</td><td>1</td><td>Approver, requester side</td><td>—</td></tr>
+    <tr><td>Approval overdue - head</td><td>Approval Overdue</td><td>+8 h</td><td>8 h</td><td>2</td><td>Approver, head</td><td>—</td></tr>
+    <tr><td>Approval overdue - management</td><td>Approval Overdue</td><td>+16 h</td><td>16 h</td><td>3</td><td>Management</td><td>—</td></tr>
+    <tr><td>Clarification reminder</td><td>Clarification Due Soon</td><td>2 h before</td><td>once</td><td>0</td><td>Requester</td><td>—</td></tr>
+    <tr><td>Clarification overdue</td><td>Clarification Overdue</td><td>0</td><td>8 h</td><td>1</td><td>Requester, agent</td><td>—</td></tr>
+    <tr><td>Clarification overdue - coordinator</td><td>Clarification Overdue</td><td>+16 h</td><td>16 h</td><td>2</td><td>Coordinator</td><td>—</td></tr>
+    <tr><td>Repeated returns / rework</td><td>Repeated Returns</td><td>—</td><td>once</td><td>1</td><td>Coordinator, head</td><td>—</td></tr>
+    <tr><td>Resolution due soon</td><td>Resolution Due Soon</td><td>2 h before</td><td>once</td><td>0</td><td>Assignee, coordinator</td><td>—</td></tr>
+    <tr><td>Resolution overdue</td><td>Resolution Overdue</td><td>0</td><td>8 h</td><td>1</td><td>Assignee, coordinator, head</td><td>—</td></tr>
+    <tr><td>No recent update</td><td>No Recent Update</td><td>16 h idle</td><td>16 h</td><td>0</td><td>Assignee, coordinator</td><td>—</td></tr>
+  </table>
+  <p class="small">All offsets and intervals are working hours. Approval and clarification waits already create their own delay records when they start.</p>
+</section>
+
+<section class="page-break">
+  <h2 style="margin-top:0">Appendix C — Server commands</h2>
+  <p>Connect with SSH as <b>theiox</b> (port 2222) and run from <span class="mono">~/helpdesk-bench</span>. The bench is shared with onlinesupport.sibbc.org: always name the site.</p>
+  <table>
+    <tr><th style="width:34%">Task</th><th>Command</th></tr>
+    <tr><td>Backup now (database + files)</td><td><span class="mono">bench --site erp.sibbc.org backup --with-files</span></td></tr>
+    <tr><td>Load / remove demo walkthrough</td><td><span class="mono">bench --site erp.sibbc.org execute sibbc_servicedesk.demo.load_demo</span><br><span class="mono">bench --site erp.sibbc.org execute sibbc_servicedesk.demo.remove_demo</span></td></tr>
+    <tr><td>Deploy an application update</td><td><span class="mono">cd apps/sibbc_servicedesk &amp;&amp; git pull upstream main &amp;&amp; cd ../.. &amp;&amp; bench --site erp.sibbc.org migrate</span></td></tr>
+    <tr><td>Restart all bench processes (off-hours; also restarts onlinesupport for ~12 s)</td><td><span class="mono">sudo systemctl restart helpdesk-bench</span></td></tr>
+    <tr><td>Clean up after an interrupted test run</td><td><span class="mono">bench --site erp.sibbc.org execute sibbc_servicedesk.tests.utils.purge_and_commit</span></td></tr>
+  </table>
+  <h3>Recommended nightly backup (not yet installed)</h3>
+  <p>Add with <span class="mono">crontab -e</span> as theiox (database and attachments, 14 days kept):</p>
+  <pre>45 2 * * * cd /home/theiox/helpdesk-bench &amp;&amp; /home/theiox/.local/bin/bench --site erp.sibbc.org backup --with-files &gt;&gt; /home/theiox/helpdesk-bench/logs/backup.log 2&gt;&amp;1 &amp;&amp; find /home/theiox/helpdesk-bench/sites/erp.sibbc.org/private/backups -type f -mtime +14 -delete</pre>
+</section>
+
+<section class="page-break">
+  <h2>Appendix D — Troubleshooting</h2>
+  <table>
+    <tr><th style="width:34%">Symptom</th><th>Check / fix</th></tr>
+    <tr><td>A portal ticket does not reach a department</td><td>Did the employee choose a category? Does the category have a service department, and the department a Helpdesk team?</td></tr>
+    <tr><td>Tickets are not assigned to anyone automatically</td><td>The department's HD Team has no members (Step 7). Empty teams keep auto-assignment off on purpose.</td></tr>
+    <tr><td>An agent cannot see a ticket</td><td>The agent is not in the ticket's team (Step 7), or has no active HD Agent record (Step 5).</td></tr>
+    <tr><td>The "Workflow" menu shows no actions</td><td>The user is not a member / coordinator / head of the current stage's department (Step 6.3).</td></tr>
+    <tr><td>An employee cannot reply or confirm in the portal</td><td>The employee has no profile: saving a Helpdesk Employee Profile grants the HD Customer role (Step 10).</td></tr>
+    <tr><td>Cannot choose a person as approver</td><td>The person lacks the Approver role (Step 13).</td></tr>
+    <tr><td>Approval amount not visible</td><td>Intended unless the user has Helpdesk Finance, Approver or administrator rights.</td></tr>
+    <tr><td>A ticket cannot be resolved</td><td>Open stages, pending approvals / clarifications / handovers or running activities. Finish them, or create a <i>Helpdesk Closure Exception</i> for a head / administrator to approve.</td></tr>
+    <tr><td>Clarification not marked as answered</td><td>The reply must come from the requester's portal account or e-mail address; an agent can also use <i>Record Response</i> on the clarification.</td></tr>
+    <tr><td>Durations look wrong</td><td>Check holidays / breaks in the calendar (Step 3) and the pause settings (Step 14). Figures are refreshed every 15 minutes; on a stage use <i>Recalculate Times</i>.</td></tr>
+    <tr><td>No reminders or escalations arrive</td><td>Settings → Escalations Enabled; the rule is enabled and has recipients; e-mail configured (otherwise only the bell icon). Check <i>Helpdesk Escalation Log</i>.</td></tr>
+    <tr><td>Errors</td><td>Desk → <b>Error Log</b> (titles starting "Service Desk: …"). Errors titled <i>helpdesk.search.build_index</i> are a known, harmless Helpdesk search-index issue on this server.</td></tr>
+  </table>
+  <div class="note"><b>Where to learn more:</b> ADMIN_GUIDE.md (reference), USER_GUIDE.md (per role), TECHNICAL.md (how figures are calculated), OPERATIONS.md (backup and recovery) in the application repository's <span class="mono">docs/</span> folder.</div>
+</section>
+
+</body>
+</html>

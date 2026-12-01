@@ -11,6 +11,7 @@ Centralized multi-department Helpdesk, workflow, SLA and performance monitoring 
 | [TECHNICAL.md](TECHNICAL.md) | Developers | Architecture, data model, timing definitions, engine, hooks, reports |
 | [TEST_REPORT.md](TEST_REPORT.md) | Project owner / QA | 86 tests (all passing), spec §19 / §20 traceability, load test, defects fixed |
 | [OPERATIONS.md](OPERATIONS.md) | Server administrator | Backup, recovery, monitoring, maintenance, troubleshooting |
+| [SIBBC_Service_Desk_Administrator_Setup_Guide.pdf](SIBBC_Service_Desk_Administrator_Setup_Guide.pdf) | Helpdesk administrator | Step-by-step setup to go-live (PDF, 21 pages; source in admin_setup_guide/) |
 
 Specification: *Master Development Specification — Centralized Multi-Department Helpdesk,
 Workflow, SLA and Performance Monitoring System*.
