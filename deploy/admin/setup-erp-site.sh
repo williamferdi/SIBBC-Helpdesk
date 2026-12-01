@@ -77,6 +77,9 @@ else
 fi
 bench --site "$SITE" set-config developer_mode 1 >/dev/null
 bench --site "$SITE" set-config host_name "https://$SITE" >/dev/null
+# without this, generated links (invitations, password resets, e-mails) carry the bench's
+# internal port (https://erp.sibbc.org:8001) and fail with ERR_SSL_PROTOCOL_ERROR
+bench --site "$SITE" set-config webserver_port 0 --parse >/dev/null
 chmod 600 "sites/$SITE/site_config.json"
 ok "site config secured"
 
