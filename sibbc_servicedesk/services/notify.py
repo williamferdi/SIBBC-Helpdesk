@@ -1,9 +1,10 @@
 """One way to tell people something: an in-app notification plus an e-mail. Never raises.
 
-In-app: a Frappe Notification Log of type "Service Desk". When the record belongs to a ticket
-it references the ticket with ``app = "helpdesk"`` (the record itself is the *source*), so it
-shows in the Helpdesk agent screen's notification panel and opens the ticket there; ``link``
-points the desk bell at the record itself (e.g. the approval form, where the decision buttons are).
+In-app: a Frappe Notification Log of type "Service Desk". For Helpdesk agents, when the record
+belongs to a ticket it references the ticket with ``app = "helpdesk"`` (the record itself is the
+*source*), so it shows in the agent screen's notification panel and opens the ticket there (the
+approver's decision buttons are on the ticket page). Other users get a desk notification that
+opens the record itself (e.g. the approval form).
 
 E-mail: sent here, not by Frappe. Frappe never e-mails "Alert" logs and only e-mails other types
 that each user has ticked in Notification Settings, so the type is listed in
@@ -46,13 +47,24 @@ def form_path(doc) -> str:
 	return f"/app/{frappe.scrub(doc.doctype).replace('_', '-')}/{doc.name}"
 
 
-def payload_for(subject: str, message: str, doc=None) -> dict:
+def is_helpdesk_agent(user: str) -> bool:
+	try:
+		from helpdesk.utils import is_agent
+
+		return bool(is_agent(user))
+	except Exception:
+		return False
+
+
+def payload_for(subject: str, message: str, doc=None, for_agent: bool = True) -> dict:
+	"""Agents: Helpdesk panel entry on the ticket (Helpdesk points ``link`` at its ticket page).
+	Everyone else (e.g. an approver without Helpdesk access): desk entry opening the record."""
 	actor = frappe.session.user if frappe.session.user != "Guest" else "Administrator"
 	payload = {"type": _type(), "subject": subject, "email_content": message, "from_user": actor}
 	if doc is None:
 		return payload
 	ticket = ticket_of(doc)
-	if ticket:
+	if ticket and for_agent:
 		payload.update({"document_type": "HD Ticket", "document_name": ticket, "app": HELPDESK_APP})
 		if doc.doctype != "HD Ticket":
 			payload.update({"source_doctype": doc.doctype, "source_name": doc.name})
@@ -68,11 +80,16 @@ def send(users, subject: str, message: str, doc=None, kind: str | None = None, e
 	recipients = [u for u in recipients if frappe.db.get_value("User", u, "enabled")]
 	if not recipients:
 		return []
-	payload = payload_for(subject, message, doc)
-	if kind:
-		payload["type"] = kind
+	agents = [u for u in recipients if is_helpdesk_agent(u)]
+	others = [u for u in recipients if u not in agents]
 	try:
-		enqueue_create_notification(recipients, payload)
+		for group, for_agent in ((agents, True), (others, False)):
+			if not group:
+				continue
+			payload = payload_for(subject, message, doc, for_agent=for_agent)
+			if kind:
+				payload["type"] = kind
+			enqueue_create_notification(group, payload)
 	except Exception:
 		frappe.log_error(title="Service Desk: notification failed")
 		return []

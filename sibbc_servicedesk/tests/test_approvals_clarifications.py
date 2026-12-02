@@ -21,6 +21,7 @@ from sibbc_servicedesk.tests.test_ticket_integration import REQUESTER, make_requ
 
 AGENT = "sd.test.agent@example.com"
 APPROVER = "sd.test.approver@example.com"
+AGENT_APPROVER = "sd.test.agentapprover@example.com"
 STAGE = "Helpdesk Department Workflow Stage"
 CLOCKED = (
 	"sibbc_servicedesk.services.stage",
@@ -90,8 +91,10 @@ class TestApprovalsAndClarifications(ServiceDeskTestCase):
 		make_requester()
 		make_user(AGENT, ["Agent", "Department Coordinator"])
 		make_user(APPROVER, ["Approver"])
-		if not frappe.db.exists("HD Agent", {"user": AGENT}):
-			frappe.get_doc({"doctype": "HD Agent", "user": AGENT, "agent_name": "SD Test Agent"}).insert(ignore_permissions=True)
+		make_user(AGENT_APPROVER, ["Agent", "Approver"])
+		for user, name in ((AGENT, "SD Test Agent"), (AGENT_APPROVER, "SD Test Agent Approver")):
+			if not frappe.db.exists("HD Agent", {"user": user}):
+				frappe.get_doc({"doctype": "HD Agent", "user": user, "agent_name": name}).insert(ignore_permissions=True)
 		media = frappe.get_doc("Helpdesk Department", "Media")
 		media.coordinator = AGENT
 		if not any(m.user == AGENT for m in media.members):
@@ -179,16 +182,27 @@ class TestApprovalsAndClarifications(ServiceDeskTestCase):
 	def test_approval_request_notifies_and_emails_approver(self):
 		"""The approver gets a Helpdesk-panel notification (ticket + approval source) and an e-mail."""
 		t = self.started_ticket(at(MON, 9))
+		fields = ["type", "app", "document_type", "document_name", "source_doctype", "link"]
+		# an approver who works in Helpdesk: panel entry on the ticket (Helpdesk links it to its ticket page)
 		with patch("sibbc_servicedesk.services.notify.frappe.sendmail") as sendmail:
-			a = request_approval(t.name, at(MON, 10))
-		rows = frappe.get_all("Notification Log", {"for_user": APPROVER, "source_name": a.name},
-		                      ["type", "app", "document_type", "document_name", "source_doctype", "link"])
+			a = request_approval(t.name, at(MON, 10), approver=AGENT_APPROVER)
+		rows = frappe.get_all("Notification Log", {"for_user": AGENT_APPROVER, "source_name": a.name}, fields)
 		self.assertEqual(len(rows), 1)
-		self.assertEqual(tuple(rows[0].values()), ("Service Desk", "helpdesk", "HD Ticket", t.name,
-		                                           "Helpdesk Approval Log", f"/app/helpdesk-approval-log/{a.name}"))
+		self.assertEqual(tuple(rows[0].values())[:5], ("Service Desk", "helpdesk", "HD Ticket", t.name, "Helpdesk Approval Log"))
+		self.assertTrue(rows[0].link.endswith(f"/helpdesk/tickets/{t.name}"))
 		sendmail.assert_called_once()
-		self.assertEqual(sendmail.call_args.kwargs["recipients"], [APPROVER])
+		self.assertEqual(sendmail.call_args.kwargs["recipients"], [AGENT_APPROVER])
 		self.assertTrue(sendmail.call_args.kwargs["args"]["doc_link"].endswith(a.name))
+		with clock(at(MON, 11)):
+			apr.cancel(a.name, "test")
+		# an approver without Helpdesk access: desk entry that opens the approval form
+		with patch("sibbc_servicedesk.services.notify.frappe.sendmail") as sendmail:
+			b = request_approval(t.name, at(MON, 11))
+		rows = frappe.get_all("Notification Log", {"for_user": APPROVER, "document_name": b.name}, fields)
+		self.assertEqual(len(rows), 1)
+		self.assertEqual((rows[0].type, rows[0].document_type, rows[0].link),
+		                 ("Service Desk", "Helpdesk Approval Log", f"/app/helpdesk-approval-log/{b.name}"))
+		self.assertEqual(sendmail.call_args.kwargs["recipients"], [APPROVER])
 		# Frappe must not mail a second copy of the same notification
 		from frappe.desk.doctype.notification_settings.notification_settings import is_email_notifications_enabled_for_type
 
@@ -198,10 +212,10 @@ class TestApprovalsAndClarifications(ServiceDeskTestCase):
 		t = self.started_ticket(at(MON, 9))
 		a = request_approval(t.name, at(MON, 10))
 		self.assertEqual(apr.actions_for(t.name), [])  # only the assigned approver gets the buttons
+		other = new_ticket(at(MON, 10))
 		frappe.set_user(APPROVER)
 		self.assertEqual({x["action"] for x in apr.actions_for(t.name)}, {"approve", "reject", "return_approval", "open_approval"})
 		self.assertTrue(all(x["approval"] == a.name for x in apr.actions_for(t.name)))
-		other = new_ticket(at(MON, 10))
 		with self.assertRaisesRegex(frappe.ValidationError, "does not belong"):
 			apr.decide_on_ticket(other.name, a.name, "approve")
 		with self.assertRaisesRegex(frappe.ValidationError, "Remarks are required"):
