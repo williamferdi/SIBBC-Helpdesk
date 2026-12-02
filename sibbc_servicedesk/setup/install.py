@@ -86,6 +86,9 @@ def ensure_roles():
 
 def seed():
 	ensure_roles()
+	from sibbc_servicedesk.services.notify import ensure_notification_type
+
+	ensure_notification_type()
 	ensure_system_time_zone()
 	ensure_calendar()
 	ensure_departments()

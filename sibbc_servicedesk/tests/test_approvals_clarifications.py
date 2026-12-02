@@ -176,6 +176,42 @@ class TestApprovalsAndClarifications(ServiceDeskTestCase):
 		with self.assertRaises(frappe.PermissionError):  # an approver cannot request their own approval
 			request_approval(t.name, at(MON, 11))
 
+	def test_approval_request_notifies_and_emails_approver(self):
+		"""The approver gets a Helpdesk-panel notification (ticket + approval source) and an e-mail."""
+		t = self.started_ticket(at(MON, 9))
+		with patch("sibbc_servicedesk.services.notify.frappe.sendmail") as sendmail:
+			a = request_approval(t.name, at(MON, 10))
+		rows = frappe.get_all("Notification Log", {"for_user": APPROVER, "source_name": a.name},
+		                      ["type", "app", "document_type", "document_name", "source_doctype", "link"])
+		self.assertEqual(len(rows), 1)
+		self.assertEqual(tuple(rows[0].values()), ("Service Desk", "helpdesk", "HD Ticket", t.name,
+		                                           "Helpdesk Approval Log", f"/app/helpdesk-approval-log/{a.name}"))
+		sendmail.assert_called_once()
+		self.assertEqual(sendmail.call_args.kwargs["recipients"], [APPROVER])
+		self.assertTrue(sendmail.call_args.kwargs["args"]["doc_link"].endswith(a.name))
+		# Frappe must not mail a second copy of the same notification
+		from frappe.desk.doctype.notification_settings.notification_settings import is_email_notifications_enabled_for_type
+
+		self.assertFalse(is_email_notifications_enabled_for_type(APPROVER, "Service Desk"))
+
+	def test_approver_decides_from_ticket_page(self):
+		t = self.started_ticket(at(MON, 9))
+		a = request_approval(t.name, at(MON, 10))
+		self.assertEqual(apr.actions_for(t.name), [])  # only the assigned approver gets the buttons
+		frappe.set_user(APPROVER)
+		self.assertEqual({x["action"] for x in apr.actions_for(t.name)}, {"approve", "reject", "return_approval", "open_approval"})
+		self.assertTrue(all(x["approval"] == a.name for x in apr.actions_for(t.name)))
+		other = new_ticket(at(MON, 10))
+		with self.assertRaisesRegex(frappe.ValidationError, "does not belong"):
+			apr.decide_on_ticket(other.name, a.name, "approve")
+		with self.assertRaisesRegex(frappe.ValidationError, "Remarks are required"):
+			apr.decide_on_ticket(t.name, a.name, "reject")
+		with clock(at(MON, 12)):
+			apr.decide_on_ticket(t.name, a.name, "approve", "OK")
+		self.assertEqual(apr.actions_for(t.name), [])
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Helpdesk Approval Log", a.name, "status"), "Approved")
+
 	def test_pending_approval_blocks_closure(self):
 		t = self.started_ticket(at(MON, 9))
 		request_approval(t.name, at(MON, 10))
@@ -222,7 +258,8 @@ class TestApprovalsAndClarifications(ServiceDeskTestCase):
 		self.assertEqual(c.status, "Responded")
 		self.assertIn("A3 size", c.response)
 		self.assertTrue(c.response_communication)
-		self.assertTrue(frappe.db.exists("Notification Log", {"for_user": AGENT, "document_name": c.name}))
+		self.assertTrue(frappe.db.exists("Notification Log", {"for_user": AGENT, "source_name": c.name,
+		                                                      "document_name": t.name, "app": "helpdesk"}))
 		self.assertEqual(frappe.db.get_value("HD Ticket", t.name, "sd_pending_clarifications"), 0)
 		self.assertNotEqual(frappe.db.get_value("HD Ticket", t.name, "status"), "Awaiting Requester")
 		self.assertEqual(frappe.db.get_value(STAGE, t.sd_current_stage, "status"), "In Progress")

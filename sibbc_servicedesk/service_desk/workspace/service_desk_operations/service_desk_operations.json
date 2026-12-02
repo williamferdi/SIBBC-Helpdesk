@@ -9,7 +9,7 @@
    "label": "Clarification Aging"
   }
  ],
- "content": "[{\"id\": \"h2\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Service Desk - Operational Dashboard</b></span>\", \"col\": 12}}, {\"id\": \"n20\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD New Today\", \"col\": 3}}, {\"id\": \"n21\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Unassigned\", \"col\": 3}}, {\"id\": \"n22\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Due Today\", \"col\": 3}}, {\"id\": \"n23\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Overdue Tickets\", \"col\": 3}}, {\"id\": \"n24\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Pending Approvals\", \"col\": 3}}, {\"id\": \"n25\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Approvals Due\", \"col\": 3}}, {\"id\": \"n26\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Activities In Progress\", \"col\": 3}}, {\"id\": \"n27\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD No Recent Update\", \"col\": 3}}, {\"id\": \"n28\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Pending Transfers\", \"col\": 3}}, {\"id\": \"n29\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Pending Clarifications\", \"col\": 3}}, {\"id\": \"n210\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Waiting Materials\", \"col\": 3}}, {\"id\": \"n211\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Awaiting Confirmation\", \"col\": 3}}, {\"id\": \"c20\", \"type\": \"chart\", \"data\": {\"chart_name\": \"SD Transfer Acceptance\", \"col\": 6}}, {\"id\": \"c21\", \"type\": \"chart\", \"data\": {\"chart_name\": \"SD Clarification Aging\", \"col\": 6}}, {\"id\": \"k20\", \"type\": \"card\", \"data\": {\"card_name\": \"Today's Work\", \"col\": 4}}, {\"id\": \"k21\", \"type\": \"card\", \"data\": {\"card_name\": \"Departments\", \"col\": 4}}, {\"id\": \"k22\", \"type\": \"card\", \"data\": {\"card_name\": \"Records\", \"col\": 4}}]",
+ "content": "[{\"id\": \"h2\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Service Desk - Operational Dashboard</b></span>\", \"col\": 12}}, {\"id\": \"n20\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD My Pending Approvals\", \"col\": 3}}, {\"id\": \"n21\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD New Today\", \"col\": 3}}, {\"id\": \"n22\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Unassigned\", \"col\": 3}}, {\"id\": \"n23\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Due Today\", \"col\": 3}}, {\"id\": \"n24\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Overdue Tickets\", \"col\": 3}}, {\"id\": \"n25\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Pending Approvals\", \"col\": 3}}, {\"id\": \"n26\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Approvals Due\", \"col\": 3}}, {\"id\": \"n27\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Activities In Progress\", \"col\": 3}}, {\"id\": \"n28\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD No Recent Update\", \"col\": 3}}, {\"id\": \"n29\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Pending Transfers\", \"col\": 3}}, {\"id\": \"n210\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Pending Clarifications\", \"col\": 3}}, {\"id\": \"n211\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Waiting Materials\", \"col\": 3}}, {\"id\": \"n212\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"SD Awaiting Confirmation\", \"col\": 3}}, {\"id\": \"c20\", \"type\": \"chart\", \"data\": {\"chart_name\": \"SD Transfer Acceptance\", \"col\": 6}}, {\"id\": \"c21\", \"type\": \"chart\", \"data\": {\"chart_name\": \"SD Clarification Aging\", \"col\": 6}}, {\"id\": \"k20\", \"type\": \"card\", \"data\": {\"card_name\": \"Today's Work\", \"col\": 4}}, {\"id\": \"k21\", \"type\": \"card\", \"data\": {\"card_name\": \"Departments\", \"col\": 4}}, {\"id\": \"k22\", \"type\": \"card\", \"data\": {\"card_name\": \"Records\", \"col\": 4}}]",
  "creation": "2026-12-01 18:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
@@ -256,11 +256,15 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-01 18:00:00.000000",
+ "modified": "2026-12-02 17:00:00.000000",
  "modified_by": "Administrator",
  "module": "Service Desk",
  "name": "Service Desk Operations",
  "number_cards": [
+  {
+   "label": "My Pending Approvals",
+   "number_card_name": "SD My Pending Approvals"
+  },
   {
    "label": "New Tickets Today",
    "number_card_name": "SD New Today"

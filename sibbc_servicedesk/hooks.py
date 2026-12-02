@@ -22,6 +22,10 @@ override_doctype_class = {
 	"Email Account": "sibbc_servicedesk.overrides.email_account.ServiceDeskEmailAccount",
 }
 
+# Service Desk notifications are e-mailed by services/notify.py itself (to everyone with
+# e-mail notifications enabled), so Frappe must not send a second copy.
+notification_skip_email_types = ["Service Desk"]
+
 doc_events = {
 	"HD Ticket": {
 		"before_insert": "sibbc_servicedesk.services.ticket.before_insert",

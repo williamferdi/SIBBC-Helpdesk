@@ -16,7 +16,7 @@ APP = "sibbc_servicedesk"
 MODULE = "Service Desk"
 MODULE_DIR = "service_desk"
 CREATED = "2026-12-01 18:00:00.000000"
-MODIFIED = "2026-12-01 18:00:00.000000"
+MODIFIED = "2026-12-02 17:00:00.000000"
 
 SM, ADMIN, MGMT, HEAD, COORD, AGENT, APPROVER, FINANCE = (
 	"System Manager", "Helpdesk Administrator", "Management Viewer", "Department Head",
@@ -449,7 +449,7 @@ DOC_SETUP = [("Setup", [("DocType", dt) for _, dt in SETUP])]
 WORKSPACES = [
 	workspace_json(
 		"Service Desk", "Service Desk - Management Dashboard", "dashboard", MGMT_ROLES,
-		["SD Total Tickets", "SD Open Tickets", "SD Resolved Tickets", "SD Closed Tickets", "SD Overdue Tickets",
+		["SD My Pending Approvals", "SD Total Tickets", "SD Open Tickets", "SD Resolved Tickets", "SD Closed Tickets", "SD Overdue Tickets",
 		 "SD Awaiting Clarification", "SD Pending Approvals", "SD Overdue Approvals", "SD Pending Transfers",
 		 "SD Unaccepted Handovers", "SD Queue Backlog", "SD Avg Resolution Hours", "SD Avg Requester Response Hours",
 		 "SD Avg Approval Wait Hours", "SD Avg Transfer Acceptance Hours", "SD SLA Compliance", "SD Reopen Percent",
@@ -459,7 +459,7 @@ WORKSPACES = [
 	),
 	workspace_json(
 		"Service Desk Operations", "Service Desk - Operational Dashboard", "list", OPS_ROLES,
-		["SD New Today", "SD Unassigned", "SD Due Today", "SD Overdue Tickets", "SD Pending Approvals", "SD Approvals Due",
+		["SD My Pending Approvals", "SD New Today", "SD Unassigned", "SD Due Today", "SD Overdue Tickets", "SD Pending Approvals", "SD Approvals Due",
 		 "SD Activities In Progress", "SD No Recent Update", "SD Pending Transfers", "SD Pending Clarifications",
 		 "SD Waiting Materials", "SD Awaiting Confirmation"],
 		["SD Transfer Acceptance", "SD Clarification Aging"],

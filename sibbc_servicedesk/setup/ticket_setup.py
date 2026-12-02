@@ -289,10 +289,23 @@ async function setupForm({ doc, call, toast, createToast }) {
     },
     send_back: () => { const r = ask("Reason for returning / rejecting:"); if (r) run("send_back", { reason: r }); },
     request_confirmation: () => { const r = ask("Message to the requester (optional):"); if (r !== null) run("request_confirmation", { remarks: r }); },
+    approve: (a) => {
+      if (!window.confirm("Approve this request?\n\n" + summary(a))) return;
+      const r = ask("Remarks (optional):");
+      if (r !== null) run("approve", { approval: a.approval, remarks: r });
+    },
+    reject: (a) => { const r = ask("Reason for rejecting:\n\n" + summary(a)); if (r) run("reject", { approval: a.approval, remarks: r }); },
+    return_approval: (a) => { const r = ask("What is unclear? (sent back to the requester)\n\n" + summary(a)); if (r) run("return_approval", { approval: a.approval, remarks: r }); },
+    open_approval: (a) => window.open("/app/helpdesk-approval-log/" + encodeURIComponent(a.approval), "_blank"),
   };
+  const summary = (a) => [a.details, a.requested_by ? "Requested by: " + a.requested_by : "", a.due_on ? "Due: " + a.due_on : ""]
+    .filter(Boolean).join("\n");
+  const approvalOptions = available
+    .filter((a) => a.approval && handlers[a.action])
+    .map((a) => ({ label: a.label, onClick: () => handlers[a.action](a) }));
   const options = available
-    .filter((a) => handlers[a.action])
-    .map((a) => ({ label: a.label, onClick: handlers[a.action] }));
+    .filter((a) => !a.approval && handlers[a.action])
+    .map((a) => ({ label: a.label, onClick: () => handlers[a.action](a) }));
   if (doc.sd_current_stage) {
     options.push({ label: "Open stage record", onClick: () => window.open("/app/helpdesk-department-workflow-stage/" + doc.sd_current_stage, "_blank") });
   }
@@ -301,7 +314,12 @@ async function setupForm({ doc, call, toast, createToast }) {
   options.push({ label: "Ask requester for clarification", onClick: newRecord("helpdesk-clarification-log") });
   options.push({ label: "Request approval", onClick: newRecord("helpdesk-approval-log") });
   options.push({ label: "Record a delay", onClick: newRecord("helpdesk-delay-log") });
-  return { actions: [{ group: "Stage actions", buttonLabel: "Workflow", options }] };
+  const actions = [];
+  if (approvalOptions.length) {
+    actions.push({ group: "Approval", buttonLabel: "Approval pending", variant: "solid", options: approvalOptions });
+  }
+  actions.push({ group: "Stage actions", buttonLabel: "Workflow", options });
+  return { actions };
 }
 """
 

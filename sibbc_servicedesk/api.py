@@ -59,19 +59,23 @@ def service_departments() -> list[str]:
 
 @frappe.whitelist()
 def workflow_actions(ticket: str) -> list[dict]:
-	"""Stage actions the session user may take on the ticket (drives the agent UI dropdown)."""
-	from sibbc_servicedesk.services import stage
+	"""Actions the session user may take on the ticket (drives the agent UI dropdown): approval
+	decisions addressed to them first, then stage actions."""
+	from sibbc_servicedesk.services import approval, stage
 
 	frappe.get_doc("HD Ticket", ticket).check_permission("read")
-	return stage.available_actions(ticket)
+	return approval.actions_for(ticket) + stage.available_actions(ticket)
 
 
 @frappe.whitelist()
 def workflow_do(ticket: str, action: str, **kwargs) -> str:
-	"""Run a stage action on the ticket's current stage (each action re-checks authority)."""
-	from sibbc_servicedesk.services import stage
+	"""Run an approval decision or a stage action on the ticket (each action re-checks authority)."""
+	from sibbc_servicedesk.services import approval, stage
 
 	frappe.get_doc("HD Ticket", ticket).check_permission("read")
+	if action in approval.TICKET_DECISIONS:
+		# decide() itself checks that the session user is the assigned approver
+		return approval.decide_on_ticket(ticket, kwargs.get("approval"), action, kwargs.get("remarks")).name
 	allowed = {"accept", "assign", "start", "hold", "resume", "complete", "transfer", "send_back", "request_confirmation"}
 	if action not in allowed:
 		frappe.throw(_("Unknown action {0}").format(action))

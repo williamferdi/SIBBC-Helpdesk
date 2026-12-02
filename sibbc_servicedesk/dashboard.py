@@ -41,6 +41,19 @@ def _card(value, report: str | None = None, fieldtype: str = "Int", route_option
 	return out
 
 
+APPROVAL_LIST = ["List", "Helpdesk Approval Log"]
+
+
+def _approval_card(value, mine: bool = False, overdue: bool = False) -> dict:
+	"""Approval counts open the approval list itself (where the approver decides), not a report."""
+	options = {"status": "Pending"}
+	if mine:
+		options["approver"] = frappe.session.user
+	if overdue:
+		options["due_on"] = ["<", str(now_datetime())]
+	return {"value": cint(value), "fieldtype": "Int", "route": APPROVAL_LIST, "route_options": options}
+
+
 OPEN = "t.status_category != 'Resolved'"
 
 
@@ -74,15 +87,15 @@ def awaiting_clarification():
 def pending_approvals():
 	params = {}
 	where = _scope("a.requesting_department", params, users=("a.approver",))
-	return _card(_value(f"select count(*) from `tabHelpdesk Approval Log` a where a.status = 'Pending' {where}", params), "Pending Approval Register")
+	return _approval_card(_value(f"select count(*) from `tabHelpdesk Approval Log` a where a.status = 'Pending' {where}", params))
 
 
 def overdue_approvals():
 	params = {"now": now_datetime()}
 	where = _scope("a.requesting_department", params, users=("a.approver",))
-	return _card(
+	return _approval_card(
 		_value(f"select count(*) from `tabHelpdesk Approval Log` a where a.status = 'Pending' and a.due_on < %(now)s {where}", params),
-		"Pending Approval Register",
+		overdue=True,
 	)
 
 
@@ -268,10 +281,9 @@ def awaiting_confirmation():
 
 
 def my_pending_approvals():
-	return _card(
+	return _approval_card(
 		_value("select count(*) from `tabHelpdesk Approval Log` where status = 'Pending' and approver = %s", (frappe.session.user,)),
-		"Pending Approval Register",
-		route_options={"approver": frappe.session.user},
+		mine=True,
 	)
 
 
@@ -281,8 +293,8 @@ def my_overdue_approvals():
 			"select count(*) from `tabHelpdesk Approval Log` where status = 'Pending' and approver = %s and due_on < %s",
 			(frappe.session.user, now_datetime()),
 		),
-		"Pending Approval Register",
-		route_options={"approver": frappe.session.user},
+		mine=True,
+		overdue=True,
 	)
 
 

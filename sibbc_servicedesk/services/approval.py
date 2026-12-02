@@ -154,6 +154,42 @@ def decide(approval, decision: str, remarks: str | None = None):
 	return doc
 
 
+TICKET_DECISIONS = {"approve": "Approved", "reject": "Rejected", "return_approval": "Returned for Clarification"}
+
+
+def actions_for(ticket: str, user: str | None = None) -> list[dict]:
+	"""Decision buttons for the approver on the ticket page (agent UI Workflow menu)."""
+	user = user or frappe.session.user
+	rows = frappe.get_all(
+		APPROVAL,
+		filters={"ticket": ticket, "status": "Pending", "approver": user},
+		fields=["name", "approval_type", "approval_level", "request_details", "requesting_employee", "due_on"],
+		order_by="creation asc",
+	)
+	actions = []
+	for r in rows:
+		what = _("{0} approval, level {1}").format(r.approval_type, r.approval_level)
+		info = {
+			"approval": r.name,
+			"details": frappe.utils.strip_html(r.request_details or ""),
+			"requested_by": r.requesting_employee,
+			"due_on": str(r.due_on or ""),
+		}
+		actions.append({"action": "approve", "label": _("Approve: {0}").format(what), **info})
+		actions.append({"action": "reject", "label": _("Reject: {0}").format(what), **info})
+		actions.append({"action": "return_approval", "label": _("Return for clarification: {0}").format(what), **info})
+		actions.append({"action": "open_approval", "label": _("View approval request {0}").format(r.name), **info})
+	return actions
+
+
+def decide_on_ticket(ticket: str, approval: str, action: str, remarks: str | None = None):
+	if action not in TICKET_DECISIONS:
+		frappe.throw(_("Unknown decision {0}").format(action))
+	if frappe.db.get_value(APPROVAL, approval, "ticket") != ticket:
+		frappe.throw(_("Approval {0} does not belong to ticket {1}").format(approval, ticket))
+	return decide(approval, TICKET_DECISIONS[action], remarks)
+
+
 def cancel(approval, reason: str):
 	doc = _get(approval)
 	if not (reason or "").strip():
