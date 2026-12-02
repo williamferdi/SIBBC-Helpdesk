@@ -159,6 +159,13 @@ def purge_test_data(
 		if frappe.db.exists("Email Domain", domain) and not frappe.db.exists("Email Account", {"domain": domain}):
 			frappe.delete_doc("Email Domain", domain, force=True, ignore_permissions=True)
 			counts["Email Domain (test fixture)"] = counts.get("Email Domain (test fixture)", 0) + 1
+	# A fixture account saved as "default outgoing" clears that flag on the real account; with no
+	# default, every e-mail on the site fails. Restore it when exactly one real sending account exists.
+	if not frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1}):
+		senders = frappe.get_all("Email Account", {"enable_outgoing": 1}, pluck="name")
+		if len(senders) == 1:
+			frappe.db.set_value("Email Account", senders[0], "default_outgoing", 1, update_modified=False)
+			counts["Email Account (default outgoing restored)"] = senders[0]
 	frappe.clear_cache()
 	if verbose:
 		print(counts)
