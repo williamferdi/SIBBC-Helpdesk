@@ -288,7 +288,7 @@ def my_pending_approvals():
 
 
 def my_overdue_approvals():
-	return _card(
+	return _approval_card(
 		_value(
 			"select count(*) from `tabHelpdesk Approval Log` where status = 'Pending' and approver = %s and due_on < %s",
 			(frappe.session.user, now_datetime()),

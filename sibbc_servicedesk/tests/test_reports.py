@@ -168,6 +168,8 @@ class TestReports(ServiceDeskTestCase):
 	# ------------------------------------------------------------ scope
 
 	def test_coordinator_sees_only_own_department(self):
+		# live data may hold real transfers; the coordinator must see exactly Media's, never IT's
+		media_pending = frappe.db.count("Helpdesk Department Handover Log", {"status": "Pending", "to_department": "Media"})
 		frappe.set_user(AGENT)
 		depts = {r["department"] for r in rows("Department-wise Ticket Summary", {"from_date": "2026-11-01", "to_date": "2026-11-30"})}
 		self.assertEqual(depts, {"Media"})
@@ -177,4 +179,4 @@ class TestReports(ServiceDeskTestCase):
 		pending = rows("Pending Approval Register")
 		self.assertTrue(pending)
 		self.assertNotIn("amount", pending[0])  # financial amount hidden from non-finance roles
-		self.assertEqual(dashboard.pending_transfers()["value"], 0)  # the pending transfer is IT's
+		self.assertEqual(dashboard.pending_transfers()["value"], media_pending)  # the test's pending transfer is IT's
