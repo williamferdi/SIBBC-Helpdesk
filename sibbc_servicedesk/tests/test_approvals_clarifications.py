@@ -254,6 +254,28 @@ class TestApprovalsAndClarifications(ServiceDeskTestCase):
 		clr.record_response(c2.name, "A4", at=at(NEXT_MON, 11))
 		self.assertEqual(frappe.db.get_value("Helpdesk Clarification Log", c2.name, "response_minutes"), 180)  # 1 h + 2 h
 
+	def test_requester_who_is_an_agent_answers_from_the_agent_screen(self):
+		"""Ticket 0517: the requester is also an agent; the reply is stored as 'Sent'."""
+		from sibbc_servicedesk.services import ticket_state
+
+		t = self.started_ticket(at(MON, 9))
+		frappe.set_user(AGENT)
+		c = ask(t.name, at(MON, 10))
+		frappe.set_user("Administrator")
+
+		def reply(sender, text):
+			frappe.get_doc({"doctype": "Communication", "communication_type": "Communication", "communication_medium": "Email",
+			                "sent_or_received": "Sent", "sender": sender, "subject": "Re: " + t.subject, "content": text,
+			                "reference_doctype": "HD Ticket", "reference_name": t.name}).insert(ignore_permissions=True)
+
+		reply(AGENT, "Any update?")  # another agent's message is not an answer
+		self.assertEqual(frappe.db.get_value("Helpdesk Clarification Log", c.name, "status"), "Pending")
+		reply(REQUESTER, "A3 landscape")
+		self.assertEqual(frappe.db.get_value("Helpdesk Clarification Log", c.name, "status"), "Responded")
+		self.assertEqual(frappe.db.get_value("HD Ticket", t.name, "sd_pending_clarifications"), 0)
+		ticket_state.apply_waiting_status(t.name)  # runs after commit in production
+		self.assertNotEqual(frappe.db.get_value("HD Ticket", t.name, "status"), "Awaiting Requester")
+
 	def test_portal_reply_answers_clarification_and_notifies_agent(self):
 		t = self.started_ticket(at(MON, 9))
 		frappe.set_user(AGENT)

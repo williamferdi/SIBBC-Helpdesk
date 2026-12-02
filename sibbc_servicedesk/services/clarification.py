@@ -188,19 +188,43 @@ def cancel(clarification, reason: str):
 
 
 def on_communication(comm, method=None):
-	"""Communication.after_insert: a requester reply answers the pending clarification(s)."""
-	if comm.reference_doctype != "HD Ticket" or comm.sent_or_received != "Received" or not comm.reference_name:
+	"""Communication.after_insert: a requester reply answers the pending clarification(s).
+
+	Portal and e-mail replies arrive as "Received". A requester who is also an agent answers
+	from the agent screen, which stores the reply as "Sent"; that counts only when it comes from
+	the person the clarification was addressed to. The Helpdesk status is recomputed after commit
+	(Helpdesk saves the ticket itself while handling the reply, so it is not saved here)."""
+	if comm.reference_doctype != "HD Ticket" or not comm.reference_name:
+		return
+	if comm.sent_or_received not in ("Received", "Sent") or comm.communication_type not in (None, "", "Communication"):
 		return
 	pending = frappe.get_all(
-		CLARIFICATION, {"ticket": comm.reference_name, "status": "Pending"}, ["name", "requested_from"], order_by="requested_on asc"
+		CLARIFICATION, {"ticket": comm.reference_name, "status": "Pending"}, ["name", "requested_from", "requested_by"],
+		order_by="requested_on asc",
 	)
 	if not pending:
 		return
 	sender = (comm.sender or "").strip().lower()
+	if comm.sent_or_received == "Sent":
+		sender = sender or (comm.owner or "").strip().lower()
 	raised_by = (frappe.db.get_value("HD Ticket", comm.reference_name, "raised_by") or "").strip().lower()
 	text = strip_html(cstr(comm.content)).strip()
 	at = get_datetime(comm.communication_date or comm.creation or now_datetime())
+	answered = False
 	for row in pending:
-		if sender and sender not in {(row.requested_from or "").lower(), raised_by}:
+		target = (row.requested_from or "").strip().lower()
+		if comm.sent_or_received == "Sent":
+			# the question itself is a "Sent" message from the person who asked
+			if not sender or sender != target or sender == (row.requested_by or "").strip().lower():
+				continue
+		elif sender and sender not in {target, raised_by}:
 			continue
 		record_response(row.name, text, at=at, communication=comm.name, apply_status=False)
+		answered = True
+	if answered:
+		frappe.enqueue(
+			"sibbc_servicedesk.services.ticket_state.apply_waiting_status",
+			ticket=comm.reference_name,
+			queue="short",
+			enqueue_after_commit=True,
+		)
