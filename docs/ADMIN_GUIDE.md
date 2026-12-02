@@ -92,8 +92,12 @@ Escalation Log*.
   their departments' records, records assigned to / raised by / awaiting them, and every record of
   a ticket their department handled. Management Viewer, Helpdesk Administrator and System
   Manager see everything. Approvers see the approvals addressed to them.
-- **Tickets**: Helpdesk restricts agents to their teams' tickets ("Restrict tickets by agent
-  group" is on); requesters see their own tickets.
+- **Tickets**: Helpdesk restricts agents to their teams' tickets and tickets assigned to them
+  ("Restrict tickets by agent group" in Helpdesk admin settings must stay **on**; with it off,
+  everyone with the Agent role sees every ticket). Requesters see their own tickets.
+  Helpdesk exempts only the built-in Administrator account, so whoever triages must be in the
+  **Service Desk Admin** team (Ignore restrictions ticked): it sees all tickets, including
+  e-mail tickets that have no team yet. Put every other agent in their department's team.
 - **Reports and dashboards** apply the same department scope.
 - **Field level**: the approval *Amount* is visible only to Helpdesk Finance, Approver,
   Helpdesk Administrator and System Manager.
