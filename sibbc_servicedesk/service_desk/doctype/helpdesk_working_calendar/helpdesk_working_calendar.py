@@ -1,14 +1,13 @@
 # Copyright (c) 2026, SIBBC and contributors
 # For license information, please see license.txt
 
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-
 import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate
 
 from sibbc_servicedesk.engine.calendar_loader import clear_calendar_cache, to_time
+from sibbc_servicedesk.engine.working_hours import is_known_zone
 
 
 class HelpdeskWorkingCalendar(Document):
@@ -27,9 +26,7 @@ class HelpdeskWorkingCalendar(Document):
 			frappe.msgprint(_("This calendar has no working hours; all durations will be zero."), indicator="orange")
 
 	def validate_time_zone(self):
-		try:
-			ZoneInfo(self.time_zone)
-		except (ZoneInfoNotFoundError, ValueError):
+		if not is_known_zone(self.time_zone):
 			frappe.throw(_("Unknown time zone {0}. Use an IANA name such as Asia/Kolkata.").format(self.time_zone))
 
 	def check_window(self, row, table):

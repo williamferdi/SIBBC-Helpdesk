@@ -18,7 +18,7 @@ import tarfile
 MODULE = "Service Desk"
 APP = "sibbc_servicedesk"
 CREATED = "2026-11-30 12:00:00.000000"
-MODIFIED = "2026-12-01 15:00:00.000000"
+MODIFIED = "2026-12-02 14:00:00.000000"
 
 # ---------------------------------------------------------------- roles / permissions
 SM, ADMIN, MGMT, HEAD, COORD, AGENT, APPROVER, FINANCE = (
@@ -329,6 +329,11 @@ SPECS.append(doctype("Helpdesk Service Desk Settings", [
 	cb(),
 	f("rework_alert_count", "Int", "Flag Repeated Returns / Transfers At Count", default="2"),
 	f("escalation_enabled", "Check", "Escalations Enabled", default="1"),
+	sb("Incoming E-mail"),
+	f("ignored_sender_addresses", "Small Text", "Ignored Sender Addresses",
+	  description="One per line: a full address (help@example.com) or a whole domain (@example.com). "
+	              "Mail from these senders never becomes a ticket; it is parked as Unhandled Email "
+	              "(e.g. the old Spiceworks helpdesk, Google account alerts)."),
 	sb("Performance Targets"),
 	f("target_sla_compliance", "Percent", "SLA Compliance Target", default="95"),
 	f("target_first_response", "Percent", "First Response Compliance Target", default="95"),

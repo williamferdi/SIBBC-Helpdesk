@@ -17,6 +17,11 @@ after_install = "sibbc_servicedesk.setup.install.after_install"
 before_migrate = "sibbc_servicedesk.setup.install.before_migrate"
 after_migrate = "sibbc_servicedesk.setup.install.after_migrate"
 
+# Subclass of Helpdesk's own account class: parks mail from ignored senders (Settings).
+override_doctype_class = {
+	"Email Account": "sibbc_servicedesk.overrides.email_account.ServiceDeskEmailAccount",
+}
+
 doc_events = {
 	"HD Ticket": {
 		"before_insert": "sibbc_servicedesk.services.ticket.before_insert",

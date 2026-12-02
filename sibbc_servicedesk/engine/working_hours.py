@@ -18,11 +18,66 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
-from zoneinfo import ZoneInfo
+from functools import lru_cache
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 Window = tuple[time, time]
 
 DEFAULT_TZ = "Asia/Kolkata"
+
+# Legacy IANA names that newer OS tz packages no longer ship (e.g. Ubuntu moved them to
+# "tzdata-legacy"). Frappe still offers some of them in System Settings.
+TZ_ALIASES = {
+	"Asia/Calcutta": "Asia/Kolkata",
+	"Asia/Katmandu": "Asia/Kathmandu",
+	"Asia/Dacca": "Asia/Dhaka",
+	"Asia/Rangoon": "Asia/Yangon",
+	"Asia/Saigon": "Asia/Ho_Chi_Minh",
+	"Asia/Thimbu": "Asia/Thimphu",
+	"Asia/Ujung_Pandang": "Asia/Makassar",
+	"Asia/Ulan_Bator": "Asia/Ulaanbaatar",
+	"Asia/Chongqing": "Asia/Shanghai",
+	"Asia/Istanbul": "Europe/Istanbul",
+	"Europe/Kiev": "Europe/Kyiv",
+	"America/Buenos_Aires": "America/Argentina/Buenos_Aires",
+	"America/Indianapolis": "America/Indiana/Indianapolis",
+	"Pacific/Truk": "Pacific/Chuuk",
+	"US/Eastern": "America/New_York",
+	"US/Central": "America/Chicago",
+	"US/Mountain": "America/Denver",
+	"US/Pacific": "America/Los_Angeles",
+	"GMT": "Etc/GMT",
+	"UTC": "Etc/UTC",
+	"Universal": "Etc/UTC",
+	"Zulu": "Etc/UTC",
+}
+
+
+@lru_cache(maxsize=64)
+def zone_for(name: str | None) -> ZoneInfo:
+	"""ZoneInfo for ``name``, resolving legacy aliases (``Asia/Calcutta`` -> ``Asia/Kolkata``).
+
+	Raises ZoneInfoNotFoundError only when neither the name nor its alias exists.
+	"""
+	name = (name or DEFAULT_TZ).strip()
+	candidates = [name]
+	if name in TZ_ALIASES:
+		candidates.append(TZ_ALIASES[name])
+	last_error: Exception | None = None
+	for candidate in candidates:
+		try:
+			return ZoneInfo(candidate)
+		except (ZoneInfoNotFoundError, ValueError) as exc:
+			last_error = exc
+	raise ZoneInfoNotFoundError(f"No time zone found with key {name}") from last_error
+
+
+def is_known_zone(name: str | None) -> bool:
+	try:
+		zone_for(name)
+		return True
+	except ZoneInfoNotFoundError:
+		return False
 # Safety bound for searches (add_working_seconds / next working moment).
 MAX_SEARCH_DAYS = 3660
 
@@ -58,7 +113,7 @@ class Calendar:
 
 	@property
 	def zone(self) -> ZoneInfo:
-		return ZoneInfo(self.tz)
+		return zone_for(self.tz)
 
 	def windows_for(self, day: date) -> list[Window]:
 		"""Working windows of ``day`` with breaks removed, sorted and non-overlapping."""

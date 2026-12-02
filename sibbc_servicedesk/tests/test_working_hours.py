@@ -204,6 +204,15 @@ class TestTimeZones(unittest.TestCase):
 	def test_zone_is_valid(self):
 		self.assertEqual(standard_calendar().zone, ZoneInfo("Asia/Kolkata"))
 
+	def test_legacy_zone_alias(self):
+		# Frappe offers "Asia/Calcutta"; Ubuntu 26.04 no longer ships that alias (tzdata-legacy)
+		from sibbc_servicedesk.engine.working_hours import is_known_zone, zone_for
+
+		self.assertEqual(zone_for("Asia/Calcutta").utcoffset(datetime(2026, 11, 30)), ZoneInfo("Asia/Kolkata").utcoffset(datetime(2026, 11, 30)))
+		cal = Calendar(tz="Asia/Calcutta", weekly=standard_calendar().weekly)
+		self.assertEqual(hours(working_minutes(at(MON, 10), at(MON, 15), cal)), 5)
+		self.assertFalse(is_known_zone("Mars/Olympus_Mons"))
+
 
 class TestIntervals(unittest.TestCase):
 	def setUp(self):

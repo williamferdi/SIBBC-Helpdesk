@@ -8,7 +8,7 @@ system-time-zone datetimes, so callers never deal with time zones themselves.
 from __future__ import annotations
 
 from datetime import datetime, time, timedelta
-from zoneinfo import ZoneInfo
+
 
 import frappe
 from frappe.utils import get_datetime, get_system_timezone, getdate, now_datetime
@@ -120,12 +120,12 @@ def _aware(dt) -> datetime | None:
 		return None
 	dt = get_datetime(dt)
 	if dt.tzinfo is None:
-		return dt.replace(tzinfo=ZoneInfo(get_system_timezone()))
+		return dt.replace(tzinfo=wh.zone_for(get_system_timezone()))
 	return dt
 
 
 def _naive_system(dt: datetime) -> datetime:
-	return dt.astimezone(ZoneInfo(get_system_timezone())).replace(tzinfo=None)
+	return dt.astimezone(wh.zone_for(get_system_timezone())).replace(tzinfo=None)
 
 
 def minutes_between(start, end, *, department: str | None = None, calendar: str | None = None) -> float:

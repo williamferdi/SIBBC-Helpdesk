@@ -19,6 +19,8 @@
   "rework_alert_count",
   "escalation_enabled",
   "section_break_13",
+  "ignored_sender_addresses",
+  "section_break_14",
   "target_sla_compliance",
   "target_first_response",
   "column_break_13",
@@ -97,6 +99,17 @@
   {
    "fieldname": "section_break_13",
    "fieldtype": "Section Break",
+   "label": "Incoming E-mail"
+  },
+  {
+   "description": "One per line: a full address (help@example.com) or a whole domain (@example.com). Mail from these senders never becomes a ticket; it is parked as Unhandled Email (e.g. the old Spiceworks helpdesk, Google account alerts).",
+   "fieldname": "ignored_sender_addresses",
+   "fieldtype": "Small Text",
+   "label": "Ignored Sender Addresses"
+  },
+  {
+   "fieldname": "section_break_14",
+   "fieldtype": "Section Break",
    "label": "Performance Targets"
   },
   {
@@ -131,7 +144,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-01 15:00:00.000000",
+ "modified": "2026-12-02 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Service Desk",
  "name": "Helpdesk Service Desk Settings",
