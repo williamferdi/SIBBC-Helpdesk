@@ -1,7 +1,7 @@
 """Spec §19 integrity & security: unauthorised departments cannot access restricted records,
 document-level and field-level checks are enforced server-side (spec §16).
 
-bench --site erp.sibbc.org run-tests --module sibbc_servicedesk.tests.test_permissions
+bench --site erp.sibbc.org run-tests --skip-test-records --module sibbc_servicedesk.tests.test_permissions
 """
 
 import frappe

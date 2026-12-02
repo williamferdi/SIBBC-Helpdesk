@@ -1,6 +1,6 @@
 """Phase 3: department workflow stages, transfers, handovers, activities, delays (spec §5, §8, §9, §19).
 
-bench --site erp.sibbc.org run-tests --module sibbc_servicedesk.tests.test_workflow_stages
+bench --site erp.sibbc.org run-tests --skip-test-records --module sibbc_servicedesk.tests.test_workflow_stages
 
 A fake clock (patched now_datetime in the service modules) drives every action so the
 working-minute figures are exact under the Mon-Fri 09:00-17:00 calendar.

@@ -18,10 +18,16 @@ Run them:
 ```bash
 cd ~/helpdesk-bench
 for m in test_working_hours test_ticket_integration test_workflow_stages test_approvals_clarifications \
-         test_reports test_permissions test_acceptance; do
-  bench --site erp.sibbc.org run-tests --module sibbc_servicedesk.tests.$m
+         test_reports test_permissions test_acceptance test_inbound_mail; do
+  bench --site erp.sibbc.org run-tests --skip-test-records --module sibbc_servicedesk.tests.$m
 done
 ```
+
+**Always pass `--skip-test-records`.** Without it Frappe's runner inserts its sample records,
+including a fake e-mail account saved as *default outgoing*. That clears the flag on the real
+HelpDesk account, and every e-mail on the live site fails for as long as the run lasts (seen on
+2026-12-02). The suites create their own data and do not need the sample records. As a safety
+net the purge restores the default outgoing account afterwards.
 
 Every suite inherits `ServiceDeskTestCase`: e-mail muted, commits blocked, rollback and purge of
 test markers afterwards (also when setup fails). Frappe suppresses Version rows in tests; the

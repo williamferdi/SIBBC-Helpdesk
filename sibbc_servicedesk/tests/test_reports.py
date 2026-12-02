@@ -1,6 +1,6 @@
 """Phase 5: the 42 MIS reports, dashboard cards, workspaces (spec §12-§14).
 
-bench --site erp.sibbc.org run-tests --module sibbc_servicedesk.tests.test_reports
+bench --site erp.sibbc.org run-tests --skip-test-records --module sibbc_servicedesk.tests.test_reports
 """
 
 import frappe

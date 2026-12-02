@@ -1,6 +1,6 @@
 """Phase 4: approval delay tracking, requester clarifications, pause rules, escalations (spec §6, §7, §19).
 
-bench --site erp.sibbc.org run-tests --module sibbc_servicedesk.tests.test_approvals_clarifications
+bench --site erp.sibbc.org run-tests --skip-test-records --module sibbc_servicedesk.tests.test_approvals_clarifications
 
 Working hours follow the configured Mon-Fri 09:00-17:00 calendar (decision 2026-11-30), so
 the spec's "12 h / 4 h" examples appear here as their calendar-correct values.

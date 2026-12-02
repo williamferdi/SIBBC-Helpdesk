@@ -1,7 +1,7 @@
 """Phase 2 integration tests: HD Ticket routing, SLA deadlines, Helpdesk SLA sync,
 closure guard + exception, resolution metrics, reopen history.
 
-bench --site erp.sibbc.org run-tests --module sibbc_servicedesk.tests.test_ticket_integration
+bench --site erp.sibbc.org run-tests --skip-test-records --module sibbc_servicedesk.tests.test_ticket_integration
 """
 
 from unittest.mock import patch

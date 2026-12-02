@@ -1,6 +1,6 @@
 """Incoming e-mail: ignored senders are parked, real mail becomes a ticket; time-zone aliases.
 
-bench --site erp.sibbc.org run-tests --module sibbc_servicedesk.tests.test_inbound_mail
+bench --site erp.sibbc.org run-tests --skip-test-records --module sibbc_servicedesk.tests.test_inbound_mail
 """
 
 from email import message_from_string

@@ -3,7 +3,7 @@ approval, a requester clarification, multiple activities, a delayed transfer wit
 the final handover and requester confirmation - one ticket ID throughout - with every
 timestamp-derived figure, delay, escalation, report row and audit record checked.
 
-bench --site erp.sibbc.org run-tests --module sibbc_servicedesk.tests.test_acceptance
+bench --site erp.sibbc.org run-tests --skip-test-records --module sibbc_servicedesk.tests.test_acceptance
 Timeline: see sibbc_servicedesk/demo.py. Working hours Mon-Fri 09:00-17:00.
 """
 

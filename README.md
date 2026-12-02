@@ -21,7 +21,9 @@ Engine tests need only Python 3.10+:
 python -m unittest sibbc_servicedesk.tests.test_working_hours
 ```
 
-Full suite on the site: `bench --site erp.sibbc.org run-tests --app sibbc_servicedesk`.
+Full suite on the site: `bench --site erp.sibbc.org run-tests --app sibbc_servicedesk --skip-test-records`
+(always skip Frappe's sample records: they include a fake default e-mail account that stops the
+site's real e-mail while the tests run; see docs/TEST_REPORT.md).
 
 ## Spec note
 
