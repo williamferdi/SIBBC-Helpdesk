@@ -62,4 +62,26 @@ def run(name: str, filters=None):
 	fn = REPORTS.get(name)
 	if not fn:
 		frappe.throw(f"Unknown Service Desk report {name}")
-	return fn(frappe._dict(filters or {}))
+	result = fn(frappe._dict(filters or {}))
+	if isinstance(result, (list, tuple)) and result:
+		plain_links_for_unreadable(result[0])
+	return result
+
+
+def plain_links_for_unreadable(columns) -> None:
+	"""Frappe drops a whole report with "No permission to read X" when any Link column points at
+	a DocType the user's roles cannot read (e.g. an Approver and HD Ticket). Rows are already
+	scoped by the report itself, so show such columns as plain text instead."""
+	from frappe.permissions import get_role_permissions
+
+	readable: dict[str, bool] = {}
+	for c in columns or []:
+		if not isinstance(c, dict) or c.get("fieldtype") != "Link" or not c.get("options"):
+			continue
+		dt = c["options"]
+		if dt not in readable:
+			perms = get_role_permissions(frappe.get_meta(dt))
+			readable[dt] = bool(perms.get("read") or perms.get("select"))
+		if not readable[dt]:
+			c["fieldtype"] = "Data"
+			c.pop("options", None)

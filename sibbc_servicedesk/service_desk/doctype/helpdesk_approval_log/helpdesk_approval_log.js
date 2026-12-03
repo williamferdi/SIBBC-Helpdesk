@@ -42,6 +42,20 @@ frappe.ui.form.on("Helpdesk Approval Log", {
 					remarks(__("Resubmission Remarks"), 0),
 				], (v) => frm.call("resubmit", v).then(open), __("Resubmit")));
 		}
-		frm.add_custom_button(__("Open Ticket"), () => frappe.set_route("Form", "HD Ticket", frm.doc.ticket));
+		frm.call("ticket_summary").then((r) => {
+			const t = r && r.message;
+			if (!t) return;
+			const e = frappe.utils.escape_html;
+			frm.set_intro(
+				`<b>${__("Ticket")} #${e(t.name)}: ${e(t.subject || "")}</b><br>` +
+				`${__("Requester")}: ${e(t.raised_by || "")} &middot; ${__("Priority")}: ${e(t.priority || "")}` +
+				` &middot; ${__("Department")}: ${e(t.sd_service_department || "")} &middot; ${__("Status")}: ${e(t.status || "")}` +
+				(t.description ? `<div style="margin-top:6px;white-space:pre-wrap">${e(t.description)}</div>` : ""),
+				"blue"
+			);
+			if (t.can_open) {
+				frm.add_custom_button(__("Open Ticket"), () => frappe.set_route("Form", "HD Ticket", t.name));
+			}
+		});
 	},
 });

@@ -45,5 +45,21 @@ class HelpdeskApprovalLog(Document):
 		return svc.resubmit(self.name, request_details, approver, remarks).name
 
 	@frappe.whitelist()
+	def ticket_summary(self):
+		"""What the approval is about, for approvers who cannot open HD Ticket themselves."""
+		self.check_permission("read")
+		t = frappe.db.get_value(
+			"HD Ticket",
+			self.ticket,
+			["name", "subject", "description", "raised_by", "priority", "status", "sd_service_department"],
+			as_dict=True,
+		)
+		if not t:
+			return None
+		t.description = frappe.utils.strip_html(t.description or "").strip()[:3000]
+		t.can_open = bool(frappe.has_permission("HD Ticket", "read", self.ticket))
+		return t
+
+	@frappe.whitelist()
 	def reassign(self, new_approver: str, reason: str):
 		return svc.reassign(self.name, new_approver, reason).name

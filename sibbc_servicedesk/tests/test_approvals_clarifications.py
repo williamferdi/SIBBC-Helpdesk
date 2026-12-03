@@ -226,6 +226,24 @@ class TestApprovalsAndClarifications(ServiceDeskTestCase):
 		frappe.set_user("Administrator")
 		self.assertEqual(frappe.db.get_value("Helpdesk Approval Log", a.name, "status"), "Approved")
 
+	def test_approver_without_ticket_access_sees_pending_approvals(self):
+		"""babumm (Approver only, no Agent role): the register failed with 'No permission to read HD Ticket'."""
+		import frappe.desk.query_report
+
+		t = self.started_ticket(at(MON, 9))
+		a = request_approval(t.name, at(MON, 10))
+		frappe.set_user(APPROVER)
+		self.assertFalse(frappe.has_permission("HD Ticket", "read"))
+		res = frappe.desk.query_report.run("Pending Approval Register", filters={})
+		self.assertIn(a.name, [r.get("approval") for r in res["result"] if isinstance(r, dict)])
+		ticket_col = next(c for c in res["columns"] if c["fieldname"] == "ticket")
+		self.assertEqual(ticket_col["fieldtype"], "Data")
+		summary = frappe.get_doc("Helpdesk Approval Log", a.name).ticket_summary()
+		self.assertEqual((summary.name, summary.subject, summary.can_open), (t.name, t.subject, False))
+		frappe.set_user("Administrator")
+		res = frappe.desk.query_report.run("Pending Approval Register", filters={})
+		self.assertEqual(next(c for c in res["columns"] if c["fieldname"] == "ticket")["fieldtype"], "Link")
+
 	def test_pending_approval_blocks_closure(self):
 		t = self.started_ticket(at(MON, 9))
 		request_approval(t.name, at(MON, 10))
