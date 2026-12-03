@@ -92,6 +92,33 @@ class TestWorkflowStages(ServiceDeskTestCase):
 		actions = {a["action"] for a in api.workflow_actions(t.name)}
 		self.assertIn("accept", actions)
 
+	def test_requester_who_is_an_agent_confirms_from_the_agent_screen(self):
+		"""Ticket 0517: the requester is an agent, so sees the agent screen and needs the confirm action there."""
+		with clock(at(MON, 10)):
+			doc = frappe.get_doc(
+				{"doctype": "HD Ticket", "subject": "SD agent requester test", "description": "Banner.",
+				 "raised_by": OUTSIDER, "sd_service_category": "Design and Printing"}
+			).insert(ignore_permissions=True)
+		media = doc.sd_current_stage
+		with clock(at(MON, 11)):
+			svc.accept(media)
+			svc.start(media)
+			svc.complete(media)
+		frappe.set_user(OUTSIDER)
+		self.assertNotIn("confirm_completion", {a["action"] for a in svc.available_actions(doc.name)})
+		frappe.set_user("Administrator")
+		with clock(at(MON, 12)):
+			svc.request_confirmation(doc.name)
+		self.assertNotIn("confirm_completion", {a["action"] for a in svc.available_actions(doc.name)})
+		frappe.set_user(OUTSIDER)
+		self.assertIn("confirm_completion", {a["action"] for a in svc.available_actions(doc.name)})
+		with clock(at(MON, 14)):
+			api.confirm_completion(doc.name, rating=4, comment="Good work")
+		frappe.set_user("Administrator")
+		status, rating, confirmed = frappe.db.get_value("HD Ticket", doc.name, ["status", "feedback_rating", "sd_confirmed_on"])
+		self.assertEqual((status, round(float(rating), 2), bool(confirmed)), ("Resolved", 0.8, True))
+		self.assertNotIn("confirm_completion", {a["action"] for a in svc.available_actions(doc.name)})
+
 	def test_media_to_printing_to_requester(self):
 		"""Spec §19 transfer tests: one ticket ID, a stage per department, separate timings."""
 		t = new_ticket(moment=at(MON, 10))

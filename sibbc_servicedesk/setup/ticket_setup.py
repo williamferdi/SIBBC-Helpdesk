@@ -297,14 +297,33 @@ async function setupForm({ doc, call, toast, createToast }) {
     reject: (a) => { const r = ask("Reason for rejecting:\n\n" + summary(a)); if (r) run("reject", { approval: a.approval, remarks: r }); },
     return_approval: (a) => { const r = ask("What is unclear? (sent back to the requester)\n\n" + summary(a)); if (r) run("return_approval", { approval: a.approval, remarks: r }); },
     open_approval: (a) => window.open("/app/helpdesk-approval-log/" + encodeURIComponent(a.approval), "_blank"),
+    confirm_completion: async () => {
+      if (!window.confirm("Confirm that this request has been completed?")) return;
+      const answer = ask("How satisfied are you? Rate from 1 (poor) to 5 (excellent):", "5");
+      if (answer === null) return;
+      const rating = parseInt(answer, 10);
+      if (!(rating >= 1 && rating <= 5)) { say("Please enter a number from 1 to 5", "error"); return; }
+      const comment = ask("Any comments for the team? (optional)");
+      if (comment === null) return;
+      try {
+        await call("sibbc_servicedesk.api.confirm_completion", { ticket: doc.name, rating, comment });
+        say("Thank you, the ticket is resolved", "success");
+        setTimeout(() => window.location.reload(), 700);
+      } catch (e) {
+        say((e && e.messages && e.messages[0]) || (e && e.message) || "Could not confirm", "error");
+      }
+    },
   };
   const summary = (a) => [a.details, a.requested_by ? "Requested by: " + a.requested_by : "", a.due_on ? "Due: " + a.due_on : ""]
     .filter(Boolean).join("\n");
   const approvalOptions = available
     .filter((a) => a.approval && handlers[a.action])
     .map((a) => ({ label: a.label, onClick: () => handlers[a.action](a) }));
+  const confirmOptions = available
+    .filter((a) => a.action === "confirm_completion")
+    .map((a) => ({ label: a.label, onClick: () => handlers[a.action](a) }));
   const options = available
-    .filter((a) => !a.approval && handlers[a.action])
+    .filter((a) => !a.approval && a.action !== "confirm_completion" && handlers[a.action])
     .map((a) => ({ label: a.label, onClick: () => handlers[a.action](a) }));
   if (doc.sd_current_stage) {
     options.push({ label: "Open stage record", onClick: () => window.open("/app/helpdesk-department-workflow-stage/" + doc.sd_current_stage, "_blank") });
@@ -315,6 +334,9 @@ async function setupForm({ doc, call, toast, createToast }) {
   options.push({ label: "Request approval", onClick: newRecord("helpdesk-approval-log") });
   options.push({ label: "Record a delay", onClick: newRecord("helpdesk-delay-log") });
   const actions = [];
+  if (confirmOptions.length) {
+    actions.push({ group: "Confirmation", buttonLabel: "Confirm completion", variant: "solid", options: confirmOptions });
+  }
   if (approvalOptions.length) {
     actions.push({ group: "Approval", buttonLabel: "Approval pending", variant: "solid", options: approvalOptions });
   }

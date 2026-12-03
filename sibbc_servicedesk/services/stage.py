@@ -550,11 +550,20 @@ def request_confirmation(ticket: str, remarks: str | None = None):
 	return doc
 
 
+def _same_email(a: str | None, b: str | None) -> bool:
+	return bool(a and b) and a.strip().lower() == b.strip().lower()
+
+
+def is_requester_awaiting_confirmation(ticket: str) -> bool:
+	status, raised_by = frappe.db.get_value("HD Ticket", ticket, ["status", "raised_by"]) or (None, None)
+	return status == "Awaiting Confirmation" and _same_email(frappe.session.user, raised_by)
+
+
 def confirm_completion(ticket: str, rating: int | None = None, comment: str | None = None):
 	"""Requester confirms delivery (with their satisfaction rating 1-5, spec §4 requester feedback)."""
 	doc = frappe.get_doc("HD Ticket", ticket)
 	user = frappe.session.user
-	is_requester = bool(doc.raised_by) and user == doc.raised_by
+	is_requester = _same_email(user, doc.raised_by)
 	dept = doc.get("sd_service_department")
 	if not (is_requester or authz.can_coordinate(dept)):
 		authz.require(False, _("Only the requester can confirm completion"))
@@ -588,6 +597,9 @@ def available_actions(ticket: str) -> list[dict]:
 	"""Actions the session user may take on the ticket's current stage (for the agent UI)."""
 	stage = current_stage(ticket)
 	actions = []
+	if is_requester_awaiting_confirmation(ticket):
+		# a requester who is also an agent sees the agent screen, not the portal button
+		actions.append({"action": "confirm_completion", "label": _("Confirm completion and rate")})
 	if stage is None:
 		return actions
 	coord = authz.can_coordinate(stage.department)
