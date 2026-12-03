@@ -99,7 +99,7 @@ class TestWorkflowStages(ServiceDeskTestCase):
 				{"doctype": "HD Ticket", "subject": "SD agent requester test", "description": "Banner.",
 				 "raised_by": OUTSIDER, "sd_service_category": "Design and Printing"}
 			).insert(ignore_permissions=True)
-		media = doc.sd_current_stage
+		media = frappe.db.get_value("HD Ticket", doc.name, "sd_current_stage")
 		with clock(at(MON, 11)):
 			svc.accept(media)
 			svc.start(media)
