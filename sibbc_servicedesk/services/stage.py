@@ -59,6 +59,16 @@ def current_stage(ticket: str):
 	return frappe.get_doc(STAGE, name) if name else None
 
 
+def is_ticket_resolved(ticket: str) -> bool:
+	"""Resolved / Closed: work restarts only through Helpdesk's reopen (with a reason), which adds a rework stage."""
+	return frappe.db.get_value("HD Ticket", ticket, "status_category") == "Resolved"
+
+
+def require_open_ticket(ticket: str) -> None:
+	if is_ticket_resolved(ticket):
+		frappe.throw(_("Ticket {0} is resolved or closed. Reopen it with a reason first.").format(ticket))
+
+
 def open_stages(ticket: str) -> list[str]:
 	return frappe.get_all(STAGE, {"ticket": ticket, "status": ["in", OPEN_STAGE]}, pluck="name")
 
@@ -528,6 +538,7 @@ def reassign_department(ticket_doc, old_stage_name: str, new_department: str, re
 
 
 def request_confirmation(ticket: str, remarks: str | None = None):
+	require_open_ticket(ticket)
 	stage = current_stage(ticket)
 	if stage is None or stage.status != "Completed":
 		frappe.throw(_("Complete the current stage before asking the requester to confirm"))
@@ -600,7 +611,7 @@ def available_actions(ticket: str) -> list[dict]:
 	if is_requester_awaiting_confirmation(ticket):
 		# a requester who is also an agent sees the agent screen, not the portal button
 		actions.append({"action": "confirm_completion", "label": _("Confirm completion and rate")})
-	if stage is None:
+	if stage is None or is_ticket_resolved(ticket):
 		return actions
 	coord = authz.can_coordinate(stage.department)
 	worker = authz.can_work(stage.department, stage.assigned_employee)
@@ -626,6 +637,7 @@ def available_actions(ticket: str) -> list[dict]:
 
 
 def perform(ticket: str, action: str, **kwargs):
+	require_open_ticket(ticket)
 	stage = current_stage(ticket)
 	if stage is None:
 		frappe.throw(_("Ticket {0} has no workflow stage yet").format(ticket))

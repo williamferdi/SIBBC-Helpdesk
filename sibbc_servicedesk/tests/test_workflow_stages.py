@@ -117,7 +117,14 @@ class TestWorkflowStages(ServiceDeskTestCase):
 		frappe.set_user("Administrator")
 		status, rating, confirmed = frappe.db.get_value("HD Ticket", doc.name, ["status", "feedback_rating", "sd_confirmed_on"])
 		self.assertEqual((status, round(float(rating), 2), bool(confirmed)), ("Resolved", 0.8, True))
-		self.assertNotIn("confirm_completion", {a["action"] for a in svc.available_actions(doc.name)})
+		# resolved / closed: no stage actions; the ticket must be reopened with a reason first (0517)
+		self.assertEqual(svc.available_actions(doc.name), [])
+		for action in ("request_confirmation", "transfer"):
+			with self.assertRaisesRegex(frappe.ValidationError, "Reopen it with a reason"):
+				api.workflow_do(doc.name, action, to_department="Printing")
+		with self.assertRaisesRegex(frappe.ValidationError, "Reopen it with a reason"):
+			svc.request_confirmation(doc.name)
+		self.assertEqual(frappe.db.get_value("HD Ticket", doc.name, "status"), "Resolved")
 
 	def test_media_to_printing_to_requester(self):
 		"""Spec §19 transfer tests: one ticket ID, a stage per department, separate timings."""
