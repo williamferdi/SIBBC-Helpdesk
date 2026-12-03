@@ -136,7 +136,8 @@ class TestReports(ServiceDeskTestCase):
 		self.assertEqual(printing["execution_hours"], 4)
 
 	def test_delays_counted_once(self):
-		data = rows("Department Delay Analysis", {"department": "Media", "delay_category": "Manpower shortage"})
+		# scoped to the test ticket: the live site has real Media delays of the same category
+		data = rows("Department Delay Analysis", {"department": "Media", "delay_category": "Manpower shortage", "ticket": self.t2})
 		top = next(r for r in data if r["delay_category"] == "All categories")
 		self.assertEqual((top["sum_hours"], top["net_hours"]), (8, 6))
 
