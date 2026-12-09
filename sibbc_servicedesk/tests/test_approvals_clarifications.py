@@ -244,6 +244,33 @@ class TestApprovalsAndClarifications(ServiceDeskTestCase):
 		res = frappe.desk.query_report.run("Pending Approval Register", filters={})
 		self.assertEqual(next(c for c in res["columns"] if c["fieldname"] == "ticket")["fieldtype"], "Link")
 
+	def test_ticket_screen_lists_approvals_and_clarifications(self):
+		"""Agent ticket screen: 'Approvals · Clarifications' button shows both histories."""
+		from sibbc_servicedesk import api
+
+		t = self.started_ticket(at(MON, 9))
+		a = request_approval(t.name, at(MON, 10), amount=12000)
+		frappe.set_user(APPROVER)
+		with clock(at(TUE, 15)):
+			apr.decide(a.name, "Approved", "OK within budget")
+		frappe.set_user("Administrator")
+		c = ask(t.name, at(TUE, 16), "Which <b>size</b>?")
+
+		frappe.set_user(AGENT)
+		out = api.ticket_requests(t.name)
+		self.assertEqual([x["name"] for x in out["approvals"]], [a.name])
+		got = out["approvals"][0]
+		self.assertEqual((got["status"], got["remarks"], got["waiting_hours"], got["pending"]), ("Approved", "OK within budget", 13.0, False))
+		self.assertIsNone(got["amount"])  # coordinators/agents do not see amounts (permlevel 1)
+		self.assertEqual([x["name"] for x in out["clarifications"]], [c.name])
+		self.assertEqual((out["clarifications"][0]["question"], out["clarifications"][0]["pending"]), ("Which size?", True))
+
+		frappe.set_user(APPROVER)  # cannot read the ticket -> no data
+		with self.assertRaises(frappe.PermissionError):
+			api.ticket_requests(t.name)
+		frappe.set_user("Administrator")
+		self.assertEqual(api.ticket_requests(t.name)["approvals"][0]["amount"], 12000)
+
 	def test_pending_approval_blocks_closure(self):
 		t = self.started_ticket(at(MON, 9))
 		request_approval(t.name, at(MON, 10))

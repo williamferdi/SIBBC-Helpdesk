@@ -102,3 +102,90 @@ def request_closure_exception(ticket: str, reason: str) -> str:
 	doc = frappe.get_doc({"doctype": "Helpdesk Closure Exception", "ticket": ticket, "reason": reason})
 	doc.insert()
 	return doc.name
+
+
+@frappe.whitelist()
+def ticket_requests(ticket: str) -> dict:
+	"""Approval and clarification history of a ticket for the agent ticket screen (read-only).
+	Anyone who can read the ticket sees its requests; approval amounts stay restricted (permlevel 1)."""
+	from frappe.utils import format_datetime, get_fullname, strip_html
+
+	from sibbc_servicedesk.reports.common import can_see_amounts, hours, live_hours
+
+	frappe.get_doc("HD Ticket", ticket).check_permission("read")
+	show_amount = can_see_amounts()
+
+	def when(value):
+		return format_datetime(value, "dd-MM-yyyy HH:mm") if value else ""
+
+	def who(user):
+		return get_fullname(user) if user else ""
+
+	def text(value):
+		return strip_html(value or "").strip()
+
+	approvals = []
+	for a in frappe.get_all(
+		"Helpdesk Approval Log",
+		{"ticket": ticket},
+		[
+			"name", "status", "approval_type", "approval_level", "requesting_employee", "requesting_department",
+			"approver", "request_details", "amount", "requested_on", "due_on", "decided_on", "sla_state",
+			"approver_remarks", "pending_minutes", "resubmission_count", "previous_approval", "cancel_reason",
+		],
+		order_by="requested_on asc, creation asc",
+		ignore_permissions=True,
+	):
+		pending = a.status == "Pending"
+		approvals.append({
+			"name": a.name,
+			"status": a.status,
+			"type": a.approval_type,
+			"level": a.approval_level,
+			"requested_by": who(a.requesting_employee),
+			"department": a.requesting_department,
+			"approver": who(a.approver),
+			"details": text(a.request_details),
+			"amount": a.amount if show_amount and a.amount else None,
+			"requested_on": when(a.requested_on),
+			"due_on": when(a.due_on),
+			"decided_on": when(a.decided_on),
+			"waiting_hours": live_hours(a.requested_on) if pending else hours(a.pending_minutes),
+			"sla_state": a.sla_state or "",
+			"remarks": text(a.approver_remarks or a.cancel_reason),
+			"resubmission_of": a.previous_approval or "",
+			"pending": pending,
+		})
+
+	clarifications = []
+	for c in frappe.get_all(
+		"Helpdesk Clarification Log",
+		{"ticket": ticket},
+		[
+			"name", "status", "clarification_category", "department", "requested_by", "requested_from",
+			"requested_on", "description", "due_on", "response_on", "response", "response_minutes",
+			"sla_state", "cancel_reason", "reminder_count",
+		],
+		order_by="requested_on asc, creation asc",
+		ignore_permissions=True,
+	):
+		pending = c.status == "Pending"
+		clarifications.append({
+			"name": c.name,
+			"status": c.status,
+			"category": c.clarification_category,
+			"department": c.department,
+			"requested_by": who(c.requested_by),
+			"requested_from": c.requested_from or "",
+			"question": text(c.description),
+			"requested_on": when(c.requested_on),
+			"due_on": when(c.due_on),
+			"response_on": when(c.response_on),
+			"response": text(c.response or c.cancel_reason),
+			"waiting_hours": live_hours(c.requested_on, department=c.department) if pending else hours(c.response_minutes),
+			"sla_state": c.sla_state or "",
+			"reminders": c.reminder_count or 0,
+			"pending": pending,
+		})
+
+	return {"approvals": approvals, "clarifications": clarifications, "show_amount": show_amount}
