@@ -310,6 +310,23 @@ CHARTS = [
 ]
 
 
+CARD_MODIFIED = "2026-12-09 13:00:00.000000"
+
+
+def card_doctype(name):
+	"""Frappe shows a Custom number card only to users who can read its document_type (an empty one
+	hides it from everyone but System Managers), so each card names the record type it counts."""
+	if "Approval" in name:
+		return "Helpdesk Approval Log"
+	if "Clarification" in name or "Requester Response" in name:
+		return "Helpdesk Clarification Log"
+	if "Activities" in name:
+		return "Helpdesk Activity Log"
+	if "Transfer" in name or "Handover" in name:
+		return "Helpdesk Department Handover Log"
+	return "Helpdesk Department Workflow Stage"
+
+
 def card_json(name, label, method, color):
 	return {
 		"aggregate_function_based_on": "",
@@ -317,7 +334,7 @@ def card_json(name, label, method, color):
 		"creation": CREATED,
 		"docstatus": 0,
 		"doctype": "Number Card",
-		"document_type": "",
+		"document_type": card_doctype(name),
 		"dynamic_filters_json": "[]",
 		"filters_json": "[]",
 		"function": "Count",
@@ -326,7 +343,7 @@ def card_json(name, label, method, color):
 		"is_standard": 1,
 		"label": label,
 		"method": f"{APP}.dashboard.{method}",
-		"modified": MODIFIED,
+		"modified": CARD_MODIFIED,
 		"modified_by": "Administrator",
 		"module": MODULE,
 		"name": name,

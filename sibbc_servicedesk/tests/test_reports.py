@@ -119,6 +119,30 @@ class TestReports(ServiceDeskTestCase):
 		self.assertGreaterEqual(dashboard.pending_approvals()["value"], 1)
 		self.assertGreaterEqual(dashboard.pending_transfers()["value"], 1)
 
+	def test_workspace_cards_show_for_non_admin_roles(self):
+		"""babumm (Management Viewer): cards with an empty Document Type were hidden from everyone
+		but System Managers, so the dashboards showed only charts."""
+		import json
+
+		from frappe.desk.desktop import get_desktop_page
+
+		viewer, approver_only = "sd.test.mgmt@example.com", APPROVER
+		make_user(viewer, ["Management Viewer"])
+		expected = {
+			viewer: ("Service Desk", "Service Desk Operations", "Service Desk Approvals"),
+			approver_only: ("Service Desk Approvals",),
+		}
+		for user, workspaces in expected.items():
+			frappe.set_user(user)
+			for name in workspaces:
+				with self.subTest(user=user, workspace=name):
+					ws = frappe.get_doc("Workspace", name)
+					page = get_desktop_page(json.dumps({"name": name, "title": ws.title, "public": ws.public}))
+					shown = {c.get("number_card_name") for c in page["number_cards"]["items"]}
+					self.assertEqual(shown, {c.number_card_name for c in ws.number_cards})
+		frappe.set_user("Administrator")
+		self.assertFalse(frappe.get_all("Number Card", {"module": "Service Desk", "document_type": ["in", ["", None]]}))
+
 	# ------------------------------------------------------------ figures
 
 	def test_transfer_matrix(self):
