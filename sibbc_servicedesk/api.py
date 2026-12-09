@@ -188,4 +188,12 @@ def ticket_requests(ticket: str) -> dict:
 			"pending": pending,
 		})
 
+	if not is_agent():
+		# Requester portal: what was asked and decided, without internal figures (amounts, SLA, timings).
+		keep_apr = ("name", "status", "type", "details", "approver", "requested_on", "decided_on", "remarks", "resubmission_of", "pending")
+		keep_clr = ("name", "status", "category", "requested_by", "question", "requested_on", "due_on", "response_on", "response", "pending")
+		approvals = [{k: a[k] for k in keep_apr} for a in approvals]
+		clarifications = [{k: c[k] for k in keep_clr} for c in clarifications]
+		return {"approvals": approvals, "clarifications": clarifications, "show_amount": False, "requester_view": True}
+
 	return {"approvals": approvals, "clarifications": clarifications, "show_amount": show_amount}

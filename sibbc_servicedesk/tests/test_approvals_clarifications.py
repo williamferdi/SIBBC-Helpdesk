@@ -268,6 +268,16 @@ class TestApprovalsAndClarifications(ServiceDeskTestCase):
 		frappe.set_user(APPROVER)  # cannot read the ticket -> no data
 		with self.assertRaises(frappe.PermissionError):
 			api.ticket_requests(t.name)
+		frappe.set_user(REQUESTER)  # requester portal: same requests, no internal figures
+		mine = api.ticket_requests(t.name)
+		self.assertTrue(mine["requester_view"])
+		self.assertEqual([x["name"] for x in mine["approvals"]], [a.name])
+		self.assertEqual(mine["approvals"][0]["remarks"], "OK within budget")
+		for hidden in ("amount", "sla_state", "waiting_hours", "due_on", "requested_by"):
+			self.assertNotIn(hidden, mine["approvals"][0])
+		self.assertEqual(mine["clarifications"][0]["question"], "Which size?")
+		for hidden in ("sla_state", "waiting_hours", "reminders", "requested_from"):
+			self.assertNotIn(hidden, mine["clarifications"][0])
 		frappe.set_user("Administrator")
 		self.assertEqual(api.ticket_requests(t.name)["approvals"][0]["amount"], 12000)
 

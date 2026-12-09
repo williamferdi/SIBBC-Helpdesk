@@ -245,7 +245,73 @@ def ensure_template_fields(template: str = "Default"):
 AGENT_FORM_SCRIPT = "SIBBC Service Desk - Agent Workflow"
 PORTAL_FORM_SCRIPT = "SIBBC Service Desk - Requester Confirmation"
 
-AGENT_SCRIPT = r"""
+REQUESTS_JS = r"""
+// Approvals and clarifications popup, shared by the agent and requester ticket screens.
+function sdShowRequests(doc, r, $dialog, say) {
+  const staff = !r.requester_view;
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+  const nl = (v) => esc(v).split(String.fromCharCode(10)).join("<br>");
+  const hrs = (v) => (v == null ? "" : esc(v) + " working h");
+  const COLORS = { Pending: "#b45309", Approved: "#15803d", Responded: "#15803d", Rejected: "#b91c1c", "Returned for Clarification": "#7c3aed", Cancelled: "#6b7280" };
+  const pill = (s) => '<span style="display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;background:' + (COLORS[s] || "#6b7280") + '">' + esc(s) + "</span>";
+  const slaPill = (s) => (s ? ' <span style="font-size:12px;color:' + (s === "Breached" ? "#b91c1c" : "#15803d") + '">SLA ' + esc(s) + "</span>" : "");
+  const row = (label, value) => (value === "" || value == null ? "" : '<tr><td style="color:#6b7280;padding:2px 12px 2px 0;vertical-align:top;white-space:nowrap">' + label + '</td><td style="padding:2px 0">' + value + "</td></tr>");
+  const card = (title, href, status, sla, rows) =>
+    '<div style="border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;margin-bottom:10px">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px">' +
+    (staff ? '<a href="' + href + '" target="_blank" style="font-weight:600;text-decoration:underline">' + esc(title) + "</a>" : '<span style="font-weight:600">' + esc(title) + "</span>") +
+    "<span>" + pill(status) + slaPill(sla) + "</span></div>" +
+    '<table style="width:100%;font-size:13px;border-collapse:collapse">' + rows.join("") + "</table></div>";
+  const heading = (t, n) => '<div style="font-weight:600;font-size:14px;margin:14px 0 8px">' + t + " (" + n + ")</div>";
+  const apr = r.approvals.map((a) => card(
+    a.name + " · " + (a.type || "Approval") + (a.level > 1 ? " · Level " + a.level : ""),
+    "/app/helpdesk-approval-log/" + encodeURIComponent(a.name), a.status, a.sla_state, [
+      row("Request", nl(a.details)),
+      row("Amount", a.amount != null ? esc(Number(a.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 })) : ""),
+      row("Requested by", esc(a.requested_by) + (a.department ? " (" + esc(a.department) + ")" : "")),
+      row("Approver", esc(a.approver)),
+      row("Requested on", esc(a.requested_on)),
+      row("Due", esc(a.due_on)),
+      row("Decided on", esc(a.decided_on) || (staff || !a.pending ? "" : '<i style="color:#b45309">Waiting for the approver</i>')),
+      row(a.pending ? "Waiting so far" : "Waited", hrs(a.waiting_hours)),
+      row(staff ? "Approver remarks" : "Remarks", nl(a.remarks)),
+      row("Resubmission of", esc(a.resubmission_of)),
+    ]));
+  const clr = r.clarifications.map((c) => card(
+    c.name + " · " + (c.category || "Clarification"),
+    "/app/helpdesk-clarification-log/" + encodeURIComponent(c.name), c.status, c.sla_state, [
+      row("Question", nl(c.question)),
+      row("Asked by", esc(c.requested_by) + (c.department ? " (" + esc(c.department) + ")" : "")),
+      row("Asked to", esc(c.requested_from)),
+      row("Asked on", esc(c.requested_on)),
+      row(staff ? "Due" : "Please answer by", c.pending || staff ? esc(c.due_on) : ""),
+      row(c.status === "Cancelled" ? "Cancel reason" : "Answer", nl(c.response) || (c.pending ? '<i style="color:#b45309">' + (staff ? "Waiting for the requester" : "Waiting for your answer: reply to this ticket") + "</i>" : "")),
+      row("Answered on", esc(c.response_on)),
+      row(c.pending ? "Waiting so far" : "Response time", hrs(c.waiting_hours)),
+      row("Reminders sent", c.reminders ? esc(c.reminders) : ""),
+    ]));
+  const none = '<div style="color:#6b7280;font-size:13px">None</div>';
+  const html = '<div style="max-height:65vh;overflow-y:auto;padding-right:4px">' +
+    heading("Approvals", apr.length) + (apr.join("") || none) +
+    heading("Clarifications", clr.length) + (clr.join("") || none) + "</div>";
+  if ($dialog) $dialog({ title: "Approvals and clarifications · #" + doc.name, size: "3xl", html });
+  else if (say) say("Please refresh the page to view the details", "error");
+}
+
+function sdRequestsButton(doc, requests, $dialog, say) {
+  const nApr = requests.approvals.length, nClr = requests.clarifications.length;
+  if (!nApr && !nClr) return null;
+  const waiting = requests.approvals.filter((a) => a.pending).length + requests.clarifications.filter((c) => c.pending).length;
+  return {
+    label: "Approvals " + nApr + " · Clarifications " + nClr + (waiting ? " (" + waiting + " pending)" : ""),
+    variant: waiting ? "subtle" : "outline",
+    theme: waiting ? "orange" : "gray",
+    onClick: () => sdShowRequests(doc, requests, $dialog, say),
+  };
+}
+"""
+
+AGENT_SCRIPT = REQUESTS_JS + r"""
 // Managed by sibbc_servicedesk (overwritten on migrate). Workflow actions for the ticket's current stage.
 async function setupForm({ doc, call, toast, createToast, $dialog }) {
   if (!doc || !doc.name) return { actions: [] };
@@ -320,54 +386,6 @@ async function setupForm({ doc, call, toast, createToast, $dialog }) {
       }
     },
   };
-  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
-  const nl = (v) => esc(v).split(String.fromCharCode(10)).join("<br>");
-  const COLORS = { Pending: "#b45309", Approved: "#15803d", Responded: "#15803d", Rejected: "#b91c1c", "Returned for Clarification": "#7c3aed", Cancelled: "#6b7280" };
-  const pill = (s) => '<span style="display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;background:' + (COLORS[s] || "#6b7280") + '">' + esc(s) + "</span>";
-  const slaPill = (s) => s ? ' <span style="font-size:12px;color:' + (s === "Breached" ? "#b91c1c" : "#15803d") + '">SLA ' + esc(s) + "</span>" : "";
-  const row = (label, value) => value === "" || value == null ? "" : '<tr><td style="color:#6b7280;padding:2px 12px 2px 0;vertical-align:top;white-space:nowrap">' + label + '</td><td style="padding:2px 0">' + value + "</td></tr>";
-  const card = (title, href, status, sla, rows) =>
-    '<div style="border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;margin-bottom:10px">' +
-    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px">' +
-    '<a href="' + href + '" target="_blank" style="font-weight:600;text-decoration:underline">' + esc(title) + "</a>" +
-    "<span>" + pill(status) + slaPill(sla) + "</span></div>" +
-    '<table style="width:100%;font-size:13px;border-collapse:collapse">' + rows.join("") + "</table></div>";
-  const heading = (t, n) => '<div style="font-weight:600;font-size:14px;margin:14px 0 8px">' + t + " (" + n + ")</div>";
-  const showRequests = (r) => {
-    const apr = r.approvals.map((a) => card(
-      a.name + " · " + (a.type || "Approval") + (a.level > 1 ? " · Level " + a.level : ""),
-      "/app/helpdesk-approval-log/" + encodeURIComponent(a.name), a.status, a.sla_state, [
-        row("Request", nl(a.details)),
-        row("Amount", a.amount != null ? esc(Number(a.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 })) : ""),
-        row("Requested by", esc(a.requested_by) + (a.department ? " (" + esc(a.department) + ")" : "")),
-        row("Approver", esc(a.approver)),
-        row("Requested on", esc(a.requested_on)),
-        row("Due", esc(a.due_on)),
-        row("Decided on", esc(a.decided_on)),
-        row(a.pending ? "Waiting so far" : "Waited", esc(a.waiting_hours) + " working h"),
-        row("Approver remarks", nl(a.remarks)),
-        row("Resubmission of", esc(a.resubmission_of)),
-      ]));
-    const clr = r.clarifications.map((c) => card(
-      c.name + " · " + (c.category || "Clarification"),
-      "/app/helpdesk-clarification-log/" + encodeURIComponent(c.name), c.status, c.sla_state, [
-        row("Question", nl(c.question)),
-        row("Asked by", esc(c.requested_by) + (c.department ? " (" + esc(c.department) + ")" : "")),
-        row("Asked to", esc(c.requested_from)),
-        row("Asked on", esc(c.requested_on)),
-        row("Due", esc(c.due_on)),
-        row(c.status === "Cancelled" ? "Cancel reason" : "Answer", nl(c.response) || (c.pending ? '<i style="color:#b45309">Waiting for the requester</i>' : "")),
-        row("Answered on", esc(c.response_on)),
-        row(c.pending ? "Waiting so far" : "Response time", esc(c.waiting_hours) + " working h"),
-        row("Reminders sent", c.reminders ? esc(c.reminders) : ""),
-      ]));
-    const none = '<div style="color:#6b7280;font-size:13px">None</div>';
-    const html = '<div style="max-height:65vh;overflow-y:auto;padding-right:4px">' +
-      heading("Approvals", apr.length) + (apr.join("") || none) +
-      heading("Clarifications", clr.length) + (clr.join("") || none) + "</div>";
-    if ($dialog) $dialog({ title: "Approvals and clarifications · #" + doc.name, size: "3xl", html });
-    else say("Please refresh the page to view the details", "error");
-  };
   const summary = (a) => [a.details, a.requested_by ? "Requested by: " + a.requested_by : "", a.due_on ? "Due: " + a.due_on : ""]
     .filter(Boolean).join("\n");
   const approvalOptions = available
@@ -388,16 +406,8 @@ async function setupForm({ doc, call, toast, createToast, $dialog }) {
   options.push({ label: "Request approval", onClick: newRecord("helpdesk-approval-log") });
   options.push({ label: "Record a delay", onClick: newRecord("helpdesk-delay-log") });
   const actions = [];
-  const nApr = requests.approvals.length, nClr = requests.clarifications.length;
-  if (nApr || nClr) {
-    const waiting = requests.approvals.filter((a) => a.pending).length + requests.clarifications.filter((c) => c.pending).length;
-    actions.push({
-      label: "Approvals " + nApr + " · Clarifications " + nClr + (waiting ? " (" + waiting + " pending)" : ""),
-      variant: waiting ? "subtle" : "outline",
-      theme: waiting ? "orange" : "gray",
-      onClick: () => showRequests(requests),
-    });
-  }
+  const requestsButton = sdRequestsButton(doc, requests, $dialog, say);
+  if (requestsButton) actions.push(requestsButton);
   if (confirmOptions.length) {
     actions.push({ group: "Confirmation", buttonLabel: "Confirm completion", variant: "solid", options: confirmOptions });
   }
@@ -409,12 +419,23 @@ async function setupForm({ doc, call, toast, createToast, $dialog }) {
 }
 """
 
-PORTAL_SCRIPT = r"""
-// Managed by sibbc_servicedesk (overwritten on migrate). Lets the requester confirm a delivered service.
-function setupForm({ doc, call, createToast }) {
-  if (!doc || doc.status !== "Awaiting Confirmation") return { actions: [] };
+PORTAL_SCRIPT = REQUESTS_JS + r"""
+// Managed by sibbc_servicedesk (overwritten on migrate). Requester: approvals/clarifications on the
+// ticket, and confirming a delivered service.
+async function setupForm({ doc, call, createToast, $dialog }) {
+  if (!doc || !doc.name) return { actions: [] };
+  const say = (message, type) => createToast && createToast({ message, type });
+  const actions = [];
+  try {
+    const requests = await call("sibbc_servicedesk.api.ticket_requests", { ticket: doc.name });
+    const button = requests && sdRequestsButton(doc, requests, $dialog, say);
+    if (button) actions.push(button);
+  } catch (e) {
+    // no access or not available: just show no button
+  }
+  if (doc.status !== "Awaiting Confirmation") return { actions };
   return {
-    actions: [
+    actions: actions.concat([
       {
         label: "Confirm completion",
         variant: "solid",
@@ -437,7 +458,7 @@ function setupForm({ doc, call, createToast }) {
           }
         },
       },
-    ],
+    ]),
   };
 }
 """
