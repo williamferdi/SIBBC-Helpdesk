@@ -311,7 +311,106 @@ function sdRequestsButton(doc, requests, $dialog, say) {
 }
 """
 
-AGENT_SCRIPT = REQUESTS_JS + r"""
+TIMELINE_JS = r"""
+// Time spent per department and the event timeline (agent screen only).
+function sdShowTimeline(doc, t, $dialog, say) {
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+  const dur = (h) => { h = Number(h) || 0; if (h <= 0) return "–"; if (h < 1) return Math.max(1, Math.round(h * 60)) + " min"; return h.toFixed(1) + " h"; };
+  const SEG = [
+    ["acceptance_hours", "Waiting for acceptance", "#0e7490"],
+    ["queue_hours", "Queued (accepted, not started)", "#d97706"],
+    ["work_hours", "Working", "#2563eb"],
+    ["paused_hours", "Paused (clarification / approval / vendor)", "#9ca3af"],
+    ["after_hours", "Completed, not yet handed on", "#7c3aed"],
+  ];
+  const SLA = { Breached: "#b91c1c", Met: "#15803d", "Within SLA": "#15803d" };
+  const sla = (label, s) => (s ? '<span style="font-size:11px;font-weight:600;color:' + (SLA[s] || "#6b7280") + ';margin-left:8px">' + label + " " + esc(s) + "</span>" : "");
+  const tile = (label, value, sub, color) =>
+    '<div style="flex:1 1 150px;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px">' +
+    '<div style="font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.03em">' + label + "</div>" +
+    '<div style="font-size:18px;font-weight:700;color:' + (color || "#111827") + '">' + value + "</div>" +
+    (sub ? '<div style="font-size:12px;color:#6b7280">' + sub + "</div>" : "") + "</div>";
+  const heading = (text) => '<div style="font-weight:600;font-size:14px;margin:16px 0 8px">' + text + "</div>";
+
+  const cur = t.current;
+  const tiles = [
+    tile("Total working time", dur(t.total_hours), "since " + esc(t.registered_on) + (t.resolved ? " · until " + esc(t.ended_on) : " · until now")),
+    tile("Currently with", t.resolved ? "Resolved" : (cur ? esc(cur.department) : "–"),
+      t.resolved ? esc(t.status) : (cur ? esc(cur.status) + " · " + dur(cur.held_hours) + (cur.running ? " and counting" : "") : ""),
+      cur && cur.running ? "#b45309" : null),
+    tile("Waiting for requester", dur(t.waiting_requester_hours), "clarifications"),
+    tile("Waiting for approver", dur(t.waiting_approver_hours), "approvals"),
+    tile("Awaiting confirmation", dur(t.confirmation_hours), "requester to confirm"),
+  ];
+
+  const max = Math.max(0.01, ...t.departments.map((d) => Number(d.held_hours) || 0));
+  const total = Number(t.total_hours) || 0;
+  const bars = t.departments.map((d) => {
+    const held = Number(d.held_hours) || 0;
+    const segs = SEG.map(([key, label, color]) => {
+      const v = Number(d[key]) || 0;
+      if (v <= 0) return "";
+      return '<div title="' + esc(label + ": " + dur(v)) + '" style="width:' + (100 * v / max).toFixed(2) + "%;background:" + color + ';height:100%"></div>';
+    }).join("");
+    const note = [
+      d.visits > 1 ? d.visits + " visits" : "",
+      total ? Math.round((100 * held) / total) + "% of total" : "",
+      d.breached ? '<span style="color:#b91c1c;font-weight:600">' + d.breached + " SLA breach" + (d.breached > 1 ? "es" : "") + "</span>" : "",
+      d.running ? '<span style="color:#b45309;font-weight:600">● with them now</span>' : (d.is_current ? "current stage" : ""),
+    ].filter(Boolean).join(" · ");
+    const parts = SEG.filter(([key]) => (Number(d[key]) || 0) > 0).map(([key, label]) => esc(label.split(" (")[0]) + " " + dur(d[key])).join(" · ");
+    return '<div style="margin-bottom:12px' + (d.running ? ";background:#fffbeb;border-radius:6px;padding:6px 8px" : "") + '">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px">' +
+      '<span><b>' + esc(d.department) + "</b>" + (note ? ' <span style="color:#6b7280">· ' + note + "</span>" : "") + "</span>" +
+      '<b style="white-space:nowrap">' + dur(held) + "</b></div>" +
+      '<div style="display:flex;height:14px;background:#f3f4f6;border-radius:4px;overflow:hidden">' + segs + "</div>" +
+      (parts ? '<div style="font-size:12px;color:#6b7280;margin-top:3px">' + parts + "</div>" : "") + "</div>";
+  }).join("");
+  const legend = '<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#4b5563;margin-bottom:10px">' +
+    SEG.map(([, label, color]) => '<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:' + color + ';margin-right:4px;vertical-align:-1px"></span>' + esc(label) + "</span>").join("") + "</div>";
+
+  const th = (x, right) => '<th style="text-align:' + (right ? "right" : "left") + ';padding:4px 6px;border-bottom:1px solid #e5e7eb;font-weight:600;white-space:nowrap">' + x + "</th>";
+  const td = (x, right) => '<td style="text-align:' + (right ? "right" : "left") + ';padding:4px 6px;border-bottom:1px solid #f3f4f6;vertical-align:top' + (right ? ";white-space:nowrap" : "") + '">' + x + "</td>";
+  const stageRows = t.stages.map((s) =>
+    "<tr" + (s.running ? ' style="background:#fffbeb"' : "") + ">" +
+    td('<a href="/app/helpdesk-department-workflow-stage/' + encodeURIComponent(s.name) + '" target="_blank" style="text-decoration:underline">' + esc(s.stage_number) + "</a>") +
+    td("<b>" + esc(s.department) + "</b>" + (s.assignee ? '<div style="color:#6b7280">' + esc(s.assignee) + "</div>" : "")) +
+    td(esc(s.status) + (s.running ? ' <span style="color:#b45309">●</span>' : "") + '<div style="color:#6b7280">' + esc(s.received_on) + "</div>") +
+    td(dur(s.acceptance_hours) + (s.acceptance_sla === "Breached" ? ' <span style="color:#b91c1c">!</span>' : ""), true) +
+    td(dur(s.queue_hours), true) +
+    td(dur(s.work_hours) + (s.processing_sla === "Breached" ? ' <span style="color:#b91c1c">!</span>' : ""), true) +
+    td(dur(s.paused_hours), true) +
+    td(dur(s.after_hours), true) +
+    td("<b>" + dur(s.held_hours) + "</b>", true) +
+    td(dur(s.handover_hours), true) +
+    td(Number(s.delay_hours) > 0 ? '<span style="color:#b91c1c">' + dur(s.delay_hours) + "</span>" : "–", true) +
+    "</tr>").join("");
+  const table = '<div style="overflow-x:auto"><table style="width:100%;font-size:12px;border-collapse:collapse"><thead><tr>' +
+    th("#") + th("Department") + th("Status") + th("Acceptance", 1) + th("Queue", 1) + th("Work", 1) + th("Paused", 1) +
+    th("After done", 1) + th("Dept. total", 1) + th("Handover", 1) + th("Over target", 1) + "</tr></thead><tbody>" + stageRows + "</tbody></table></div>";
+
+  const DOT = { start: "#111827", stage: "#2563eb", done: "#15803d", hold: "#d97706", warn: "#b91c1c" };
+  const events = t.events.map((e) =>
+    '<div style="display:flex;gap:10px;padding:5px 0;border-left:2px solid #e5e7eb;margin-left:5px;padding-left:12px;position:relative;font-size:13px">' +
+    '<span style="position:absolute;left:-6px;top:9px;width:10px;height:10px;border-radius:50%;background:' + (DOT[e.kind] || "#6b7280") + '"></span>' +
+    '<span style="white-space:nowrap;color:#6b7280;min-width:112px">' + esc(e.on) + "</span>" +
+    '<span style="flex:1">' + esc(e.text) +
+    (e.by || e.department ? ' <span style="color:#6b7280">— ' + esc([e.by, e.department].filter(Boolean).join(", ")) + "</span>" : "") + "</span>" +
+    '<span style="white-space:nowrap;color:#6b7280;font-size:12px">' + (Number(e.gap_hours) > 0 ? "+" + dur(e.gap_hours) : "") + "</span></div>").join("");
+
+  const html = '<div style="max-height:70vh;overflow-y:auto;padding-right:4px">' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px">' + tiles.join("") + "</div>" +
+    heading("Time by department") + legend + (bars || '<div style="color:#6b7280;font-size:13px">No department stages yet</div>') +
+    heading("Stages") + table +
+    heading("Timeline (" + t.events.length + " events)") + events +
+    '<div style="font-size:11px;color:#6b7280;margin-top:12px">All times are working hours (holidays and off-hours excluded), as of ' + esc(t.as_of) +
+    ". A department's total runs from when the ticket reached it until it was handed on; handover waiting is shown per stage but counted once, in the receiving department's acceptance time. \"+ time\" is the working time since the previous event.</div></div>";
+  if ($dialog) $dialog({ title: "Time & timeline · #" + doc.name, size: "4xl", html });
+  else if (say) say("Please refresh the page to view the timeline", "error");
+}
+"""
+
+AGENT_SCRIPT = REQUESTS_JS + TIMELINE_JS + r"""
 // Managed by sibbc_servicedesk (overwritten on migrate). Workflow actions for the ticket's current stage.
 async function setupForm({ doc, call, toast, createToast, $dialog }) {
   if (!doc || !doc.name) return { actions: [] };
@@ -408,6 +507,21 @@ async function setupForm({ doc, call, toast, createToast, $dialog }) {
   const actions = [];
   const requestsButton = sdRequestsButton(doc, requests, $dialog, say);
   if (requestsButton) actions.push(requestsButton);
+  if (doc.sd_current_stage) {
+    actions.push({
+      label: "Time & timeline",
+      variant: "outline",
+      theme: "gray",
+      onClick: async () => {
+        try {
+          const t = await call("sibbc_servicedesk.api.ticket_timeline", { ticket: doc.name });
+          sdShowTimeline(doc, t, $dialog, say);
+        } catch (e) {
+          say((e && e.messages && e.messages[0]) || (e && e.message) || "Could not load the timeline", "error");
+        }
+      },
+    });
+  }
   if (confirmOptions.length) {
     actions.push({ group: "Confirmation", buttonLabel: "Confirm completion", variant: "solid", options: confirmOptions });
   }

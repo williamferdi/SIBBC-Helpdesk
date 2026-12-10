@@ -281,6 +281,59 @@ class TestApprovalsAndClarifications(ServiceDeskTestCase):
 		frappe.set_user("Administrator")
 		self.assertEqual(api.ticket_requests(t.name)["approvals"][0]["amount"], 12000)
 
+	def test_ticket_timeline_time_per_department(self):
+		"""Agent ticket screen: 'Time & timeline' shows each department's working time, live, plus every event."""
+		from sibbc_servicedesk import api
+
+		t = self.started_ticket(at(MON, 9))  # Media accepts and starts at once
+		media = t.sd_current_stage
+		c = ask(t.name, at(MON, 10))
+		clr.record_response(c.name, "A3 please", at=at(MON, 12))  # clarification pause 10-12, not Media's work
+		with clock(at(MON, 13)):
+			svc.hold(media, "Manual Hold", "Designer in a meeting")  # manual hold stays Media's work time
+		with clock(at(MON, 14)):
+			svc.resume(media)
+		with clock(at(MON, 15)):
+			svc.complete(media, "Design done")
+		with clock(at(MON, 16)):
+			printing = svc.transfer(media, "Printing", "Print 50 copies").name
+
+		# Tuesday 11:00: Printing has not accepted yet, so its acceptance wait is still running
+		with clock(at(TUE, 11)), patch("frappe.utils.now_datetime", return_value=at(TUE, 11)):
+			out = api.ticket_timeline(t.name)
+		stages = {s["name"]: s for s in out["stages"]}
+		m, p = stages[media], stages[printing]
+		self.assertEqual((m["acceptance_hours"], m["queue_hours"], m["work_hours"], m["paused_hours"], m["after_hours"]), (0, 0, 4.0, 2.0, 1.0))
+		self.assertEqual((m["held_hours"], m["handover_hours"], m["running"]), (7.0, 3.0, False))
+		self.assertEqual((p["status"], p["acceptance_hours"], p["held_hours"], p["running"]), ("Awaiting Acceptance", 3.0, 3.0, True))
+		depts = {d["department"]: d for d in out["departments"]}
+		# handover wait (Mon 16 -> Tue 11) is counted once, in Printing's acceptance time
+		self.assertEqual((depts["Media"]["held_hours"], depts["Printing"]["held_hours"]), (7.0, 3.0))
+		self.assertEqual(out["total_hours"], 10.0)  # Mon 9-17 + Tue 9-11
+		self.assertEqual(out["waiting_requester_hours"], 2.0)
+		self.assertEqual((out["current"]["department"], out["current"]["running"]), ("Printing", True))
+		texts = [e["text"] for e in out["events"]]
+		self.assertEqual(texts[0], "Ticket registered")
+		order = [
+			next(i for i, x in enumerate(texts) if x.startswith(f"Clarification {c.name} asked")),
+			texts.index(f"Clarification {c.name} answered by the requester"),
+			next(i for i, x in enumerate(texts) if x.startswith("Put on hold (Manual Hold)")),
+			texts.index("Resumed work"),
+			next(i for i, x in enumerate(texts) if "stage completed" in x and "Media" in x),
+			next(i for i, x in enumerate(texts) if "transferred to Printing" in x),
+		]
+		self.assertEqual(order, sorted(order))
+		self.assertEqual(out["events"][texts.index("Resumed work")]["gap_hours"], 1.0)
+		# nothing is written: the stored figures stay as last saved
+		self.assertEqual(frappe.db.get_value(STAGE, printing, "transfer_wait_minutes"), 0)
+
+		frappe.set_user(REQUESTER)  # staff only
+		with self.assertRaises(frappe.PermissionError):
+			api.ticket_timeline(t.name)
+		frappe.set_user(APPROVER)  # cannot read the ticket
+		with self.assertRaises(frappe.PermissionError):
+			api.ticket_timeline(t.name)
+
 	def test_pending_approval_blocks_closure(self):
 		t = self.started_ticket(at(MON, 9))
 		request_approval(t.name, at(MON, 10))
