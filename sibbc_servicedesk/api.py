@@ -322,6 +322,12 @@ def ticket_timeline(ticket: str) -> dict:
 			extra = f" ({text(s.handover_remarks, 120)})" if s.handover_remarks else ""
 			events.append((s.handover_initiated_on, "stage", f"{label}: transferred to {s.next_department}{extra}", "", s.department))
 
+	# A handover lasts until the next stage is accepted, i.e. it is that stage's acceptance wait. Using it
+	# also ends the handover when the next stage was itself returned/cancelled without being accepted.
+	for row, nxt in zip(stages, stages[1:]):
+		if row["handed_on"]:
+			row["handover_hours"] = nxt["acceptance_hours"]
+
 	# ------------------------------------------------------------ holds (manual / vendor; clarification and approval pauses have their own events)
 	stage_dept = {r["name"]: r["department"] for r in stages}
 	for e in frappe.get_all(

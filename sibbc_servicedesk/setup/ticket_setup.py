@@ -326,7 +326,7 @@ function sdShowTimeline(doc, t, $dialog, say) {
   const SLA = { Breached: "#b91c1c", Met: "#15803d", "Within SLA": "#15803d" };
   const sla = (label, s) => (s ? '<span style="font-size:11px;font-weight:600;color:' + (SLA[s] || "#6b7280") + ';margin-left:8px">' + label + " " + esc(s) + "</span>" : "");
   const tile = (label, value, sub, color) =>
-    '<div style="flex:1 1 150px;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px">' +
+    '<div style="flex:1 1 120px;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px">' +
     '<div style="font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.03em">' + label + "</div>" +
     '<div style="font-size:18px;font-weight:700;color:' + (color || "#111827") + '">' + value + "</div>" +
     (sub ? '<div style="font-size:12px;color:#6b7280">' + sub + "</div>" : "") + "</div>";
