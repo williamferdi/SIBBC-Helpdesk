@@ -18,6 +18,7 @@ import frappe
 from frappe import _
 from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
 from frappe.desk.doctype.notification_settings.notification_settings import is_email_notifications_enabled
+import html
 import re
 
 from frappe.utils import escape_html, get_url_to_form, strip_html
@@ -48,10 +49,10 @@ def ticket_of(doc) -> str | None:
 
 
 def ticket_heading(ticket: str | None) -> str:
-	"""The ticket's subject line, shortened for e-mail subjects."""
+	"""The ticket's subject line as plain text (Frappe stores it HTML-escaped), shortened for e-mail subjects."""
 	if not ticket:
 		return ""
-	heading = " ".join(strip_html(frappe.db.get_value("HD Ticket", ticket, "subject") or "").split())
+	heading = " ".join(html.unescape(strip_html(frappe.db.get_value("HD Ticket", ticket, "subject") or "")).split())
 	return heading if len(heading) <= HEADING_MAX else heading[: HEADING_MAX - 1].rstrip() + "…"
 
 
@@ -65,7 +66,7 @@ def tag_subject(subject: str, ticket: str | None) -> str:
 	if not ticket or not heading:
 		return subject
 	has_number = re.search(rf"#{re.escape(str(ticket))}(?!\d)", subject) is not None
-	has_heading = heading.rstrip("…").lower() in subject.lower()
+	has_heading = heading.rstrip("…").lower() in html.unescape(subject).lower()
 	if has_number and has_heading:
 		return subject
 	if has_heading:
