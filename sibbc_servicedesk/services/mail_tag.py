@@ -15,6 +15,7 @@ alone here. Anything unexpected leaves the mail exactly as it was: a mail is nev
 from __future__ import annotations
 
 import email
+import html
 import re
 from email import policy
 from email.header import decode_header, make_header
@@ -57,7 +58,7 @@ def tag_message(raw: str, ticket: str) -> str | None:
 	changed = False
 
 	old = str(make_header(decode_header(msg.get("Subject", "")))).strip()
-	new = notify.tag_subject(old, ticket)
+	new = notify.tag_subject(html.unescape(old), ticket)  # Helpdesk puts the HTML-escaped subject in
 	if new != old:
 		del msg["Subject"]
 		msg["Subject"] = new

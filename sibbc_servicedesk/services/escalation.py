@@ -320,7 +320,7 @@ def fire(rule, hit: Hit, now):
 	sent = notify.send(users, subject, message, doc=doc)
 	if emails:
 		try:
-			frappe.sendmail(recipients=emails, subject=notify.tag_subject(subject, hit.ticket),
+			frappe.sendmail(recipients=emails, subject=notify.mail_subject(subject, hit.ticket),
 			                message=notify.ticket_banner_html(hit.ticket) + message,
 			                reference_doctype=hit.doctype, reference_name=hit.name)
 		except Exception:

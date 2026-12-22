@@ -56,8 +56,9 @@ def ticket_heading(ticket: str | None) -> str:
 	return heading if len(heading) <= HEADING_MAX else heading[: HEADING_MAX - 1].rstrip() + "…"
 
 
-def tag_subject(subject: str, ticket: str | None) -> str:
+def tag_subject(subject: str, ticket: str | None, html_out: bool = False) -> str:
 	"""Make sure a mail / notification subject names the ticket number and its heading.
+	``html_out``: the heading is HTML-escaped (in-app notifications render HTML; headings come from requesters).
 
 	The number goes last ("... - #0558"), Helpdesk's own convention, which Frappe also reads back
 	to link a reply to the ticket when the mail client dropped the threading headers."""
@@ -69,11 +70,18 @@ def tag_subject(subject: str, ticket: str | None) -> str:
 	has_heading = heading.rstrip("…").lower() in html.unescape(subject).lower()
 	if has_number and has_heading:
 		return subject
+	if html_out:
+		heading = escape_html(heading)
 	if has_heading:
 		return f"{subject} - #{ticket}"
 	if has_number:
 		return f"{subject} - {heading}"
 	return f"{subject} - {heading} - #{ticket}" if subject else f"{heading} - #{ticket}"
+
+
+def mail_subject(subject: str, ticket: str | None) -> str:
+	"""Plain-text e-mail subject: markup removed, entities decoded, then the ticket tag added."""
+	return tag_subject(html.unescape(strip_html(subject or "")), ticket)
 
 
 def ticket_banner_html(ticket: str | None) -> str:
@@ -126,7 +134,7 @@ def payload_for(subject: str, message: str, doc=None, for_agent: bool = True) ->
 
 def send(users, subject: str, message: str, doc=None, kind: str | None = None, email: bool = True) -> list[str]:
 	actor = frappe.session.user
-	subject = tag_subject(subject, ticket_of(doc))
+	in_app_subject = tag_subject(subject, ticket_of(doc), html_out=True)
 	recipients = sorted({u for u in (users or []) if u and u not in ("Guest", actor)})
 	recipients = [u for u in recipients if frappe.db.get_value("User", u, "enabled")]
 	if not recipients:
@@ -137,7 +145,7 @@ def send(users, subject: str, message: str, doc=None, kind: str | None = None, e
 		for group, for_agent in ((agents, True), (others, False)):
 			if not group:
 				continue
-			payload = payload_for(subject, message, doc, for_agent=for_agent)
+			payload = payload_for(in_app_subject, message, doc, for_agent=for_agent)
 			if kind:
 				payload["type"] = kind
 			enqueue_create_notification(group, payload)
@@ -159,7 +167,7 @@ def send_email(recipients: list[str], subject: str, message: str, doc=None) -> l
 		return []
 	note = _("This is an automatic message from the SIBBC Service Desk. Please use the button to respond; replies to this e-mail are not read.")
 	ticket = ticket_of(doc)
-	subject = tag_subject(subject, ticket)
+	subject = mail_subject(subject, ticket)
 	banner = ticket_banner_html(ticket) if BANNER_MARK not in (message or "") else ""
 	args = {"body_content": subject, "description": f"{banner}{message or ''}<p style='color:#888;font-size:12px'>{note}</p>"}
 	kwargs = {}
@@ -169,7 +177,7 @@ def send_email(recipients: list[str], subject: str, message: str, doc=None) -> l
 	try:
 		frappe.sendmail(
 			recipients=to,
-			subject=strip_html(subject),
+			subject=subject,
 			template="new_notification",
 			args=args,
 			header=[_("Service Desk"), "orange"],

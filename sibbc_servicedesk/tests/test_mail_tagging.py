@@ -55,7 +55,9 @@ class TestMailTagging(ServiceDeskTestCase):
 		self.assertEqual(notify.tag_subject(notify.tag_subject("Weekly digest", t), t), f"Weekly digest - {h} - #{t}")
 		self.assertEqual(notify.tag_subject(f"Ticket #{t}0 overdue", t), f"Ticket #{t}0 overdue - {h} - #{t}")  # another ticket's number
 		self.assertEqual(notify.tag_subject("Anything", None), "Anything")
-		long = "SD " + "very long heading " * 10
+		self.assertEqual(notify.tag_subject("Weekly digest", t, html_out=True),
+		                 f"Weekly digest - SD mail tag test - Christmas poster &lt;A3&gt; - #{t}")  # in-app: escaped
+		long = "SD " + "very long heading " * 6
 		frappe.db.set_value("HD Ticket", t, "subject", long, update_modified=False)
 		self.assertLessEqual(len(notify.ticket_heading(t)), notify.HEADING_MAX)
 		self.assertTrue(notify.ticket_heading(t).endswith("…"))
