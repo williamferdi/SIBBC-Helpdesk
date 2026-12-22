@@ -14,12 +14,17 @@ from datetime import datetime
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt, get_datetime, now_datetime
+from frappe.utils import cint, flt, format_datetime, get_datetime, now_datetime
 
 from sibbc_servicedesk.engine.calendar_loader import due_after, minutes_between
 from sibbc_servicedesk.services import notify, timing
 
 STAGE = "Helpdesk Department Workflow Stage"
+
+
+def _when(value) -> str:
+	"""Due dates in messages: 08-12-2026 10:50, not the raw database value."""
+	return format_datetime(value, "dd-MM-yyyy HH:mm") if value else ""
 SOURCE_PREFIX = "Escalation: "
 
 
@@ -67,7 +72,7 @@ def t_transfer_not_accepted(rule, now):
 		if now >= _after(s.acceptance_due, rule.offset_hours, s.department):
 			yield _stage_hit(s, delay_start=get_datetime(s.acceptance_due), responsibility="Department Coordinator",
 			                 responsible_employee=s.coordinator,
-			                 summary=_("{0} has not accepted ticket #{1} (due {2})").format(s.department, s.ticket, s.acceptance_due))
+			                 summary=_("{0} has not accepted ticket #{1} (due {2})").format(s.department, s.ticket, _when(s.acceptance_due)))
 
 
 def t_accepted_not_started(rule, now):
@@ -131,7 +136,7 @@ def _approval_hits(now, soon: bool, offset):
 			yield Hit("Helpdesk Approval Log", a.name, a.ticket, a.approver_department or a.requesting_department,
 			          assignees=[a.requesting_employee], approver=a.approver, delay_start=due, responsibility="Approver",
 			          responsible_employee=a.approver,
-			          summary=_("Approval {0} for ticket #{1} is {2} (due {3})").format(a.name, a.ticket, _("due soon") if soon else _("overdue"), a.due_on))
+			          summary=_("Approval {0} for ticket #{1} is {2} (due {3})").format(a.name, a.ticket, _("due soon") if soon else _("overdue"), _when(a.due_on)))
 
 
 def t_approval_due_soon(rule, now):
@@ -152,7 +157,7 @@ def _clarification_hits(now, soon: bool, offset):
 		if fire:
 			yield Hit("Helpdesk Clarification Log", c.name, c.ticket, c.department, assignees=[c.requested_by],
 			          requester=c.requested_from, delay_start=due, responsibility="Requester",
-			          summary=_("Clarification {0} on ticket #{1} is {2} (due {3})").format(c.name, c.ticket, _("due soon") if soon else _("overdue"), c.due_on))
+			          summary=_("Clarification {0} on ticket #{1} is {2} (due {3})").format(c.name, c.ticket, _("due soon") if soon else _("overdue"), _when(c.due_on)))
 
 
 def t_clarification_due_soon(rule, now):
@@ -185,7 +190,7 @@ def _resolution_hits(now, soon: bool, offset):
 		)
 		if fire:
 			yield Hit("HD Ticket", t.name, t.name, t.sd_service_department, assignees=_ticket_assignees(t.name),
-			          summary=_("Ticket #{0} resolution is {1} (due {2})").format(t.name, _("due soon") if soon else _("overdue"), t.sd_resolution_due))
+			          summary=_("Ticket #{0} resolution is {1} (due {2})").format(t.name, _("due soon") if soon else _("overdue"), _when(t.sd_resolution_due)))
 
 
 def t_resolution_due_soon(rule, now):
@@ -315,7 +320,8 @@ def fire(rule, hit: Hit, now):
 	sent = notify.send(users, subject, message, doc=doc)
 	if emails:
 		try:
-			frappe.sendmail(recipients=emails, subject=subject, message=message,
+			frappe.sendmail(recipients=emails, subject=notify.tag_subject(subject, hit.ticket),
+			                message=notify.ticket_banner_html(hit.ticket) + message,
 			                reference_doctype=hit.doctype, reference_name=hit.name)
 		except Exception:
 			frappe.log_error(title="Service Desk: escalation e-mail failed")

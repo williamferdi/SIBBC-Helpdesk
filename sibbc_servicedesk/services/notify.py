@@ -18,10 +18,14 @@ import frappe
 from frappe import _
 from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
 from frappe.desk.doctype.notification_settings.notification_settings import is_email_notifications_enabled
-from frappe.utils import get_url_to_form, strip_html
+import re
+
+from frappe.utils import escape_html, get_url_to_form, strip_html
 
 NOTIFICATION_TYPE = "Service Desk"
 HELPDESK_APP = "helpdesk"
+BANNER_MARK = "sd-ticket-banner"
+HEADING_MAX = 80
 
 
 def ensure_notification_type() -> None:
@@ -41,6 +45,51 @@ def ticket_of(doc) -> str | None:
 	if doc.doctype == "HD Ticket":
 		return doc.name
 	return doc.get("ticket") or None
+
+
+def ticket_heading(ticket: str | None) -> str:
+	"""The ticket's subject line, shortened for e-mail subjects."""
+	if not ticket:
+		return ""
+	heading = " ".join(strip_html(frappe.db.get_value("HD Ticket", ticket, "subject") or "").split())
+	return heading if len(heading) <= HEADING_MAX else heading[: HEADING_MAX - 1].rstrip() + "…"
+
+
+def tag_subject(subject: str, ticket: str | None) -> str:
+	"""Make sure a mail / notification subject names the ticket number and its heading.
+
+	The number goes last ("... - #0558"), Helpdesk's own convention, which Frappe also reads back
+	to link a reply to the ticket when the mail client dropped the threading headers."""
+	subject = (subject or "").strip()
+	heading = ticket_heading(ticket)
+	if not ticket or not heading:
+		return subject
+	has_number = re.search(rf"#{re.escape(str(ticket))}(?!\d)", subject) is not None
+	has_heading = heading.rstrip("…").lower() in subject.lower()
+	if has_number and has_heading:
+		return subject
+	if has_heading:
+		return f"{subject} - #{ticket}"
+	if has_number:
+		return f"{subject} - {heading}"
+	return f"{subject} - {heading} - #{ticket}" if subject else f"{heading} - #{ticket}"
+
+
+def ticket_banner_html(ticket: str | None) -> str:
+	"""A one-line "Ticket #0558: heading" block placed at the top of every ticket mail."""
+	heading = ticket_heading(ticket)
+	if not ticket or not heading:
+		return ""
+	return (
+		f'<div class="{BANNER_MARK}" style="border-left:4px solid #f59e0b;background:#fffbeb;padding:8px 12px;'
+		f'margin:0 0 14px 0;font-size:14px;line-height:1.4"><b>{escape_html(_("Ticket #{0}").format(ticket))}</b>: '
+		f"{escape_html(heading)}</div>"
+	)
+
+
+def ticket_banner_text(ticket: str | None) -> str:
+	heading = ticket_heading(ticket)
+	return f"{_('Ticket #{0}').format(ticket)}: {heading}\n\n" if ticket and heading else ""
 
 
 def form_path(doc) -> str:
@@ -76,6 +125,7 @@ def payload_for(subject: str, message: str, doc=None, for_agent: bool = True) ->
 
 def send(users, subject: str, message: str, doc=None, kind: str | None = None, email: bool = True) -> list[str]:
 	actor = frappe.session.user
+	subject = tag_subject(subject, ticket_of(doc))
 	recipients = sorted({u for u in (users or []) if u and u not in ("Guest", actor)})
 	recipients = [u for u in recipients if frappe.db.get_value("User", u, "enabled")]
 	if not recipients:
@@ -107,7 +157,10 @@ def send_email(recipients: list[str], subject: str, message: str, doc=None) -> l
 	if not to:
 		return []
 	note = _("This is an automatic message from the SIBBC Service Desk. Please use the button to respond; replies to this e-mail are not read.")
-	args = {"body_content": subject, "description": f"{message or ''}<p style='color:#888;font-size:12px'>{note}</p>"}
+	ticket = ticket_of(doc)
+	subject = tag_subject(subject, ticket)
+	banner = ticket_banner_html(ticket) if BANNER_MARK not in (message or "") else ""
+	args = {"body_content": subject, "description": f"{banner}{message or ''}<p style='color:#888;font-size:12px'>{note}</p>"}
 	kwargs = {}
 	if doc is not None:
 		args["doc_link"] = get_url_to_form(doc.doctype, doc.name)

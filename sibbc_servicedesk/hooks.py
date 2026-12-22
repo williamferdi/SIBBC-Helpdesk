@@ -40,6 +40,10 @@ doc_events = {
 	"Communication": {
 		"after_insert": "sibbc_servicedesk.services.clarification.on_communication",
 	},
+	# ticket number + heading on Helpdesk's own ticket mails (replies, acknowledgement, feedback)
+	"Email Queue": {
+		"before_insert": "sibbc_servicedesk.services.mail_tag.tag_ticket_mail",
+	},
 }
 
 scheduler_events = {
