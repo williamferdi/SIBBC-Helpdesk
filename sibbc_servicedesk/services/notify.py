@@ -91,7 +91,7 @@ def ticket_banner_html(ticket: str | None) -> str:
 		return ""
 	return (
 		f'<div class="{BANNER_MARK}" style="border-left:4px solid #f59e0b;background:#fffbeb;padding:8px 12px;'
-		f'margin:0 0 14px 0;font-size:14px;line-height:1.4"><b>{escape_html(_("Ticket #{0}").format(ticket))}</b>: '
+		f'margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4;color:#111827"><b>{escape_html(_("Ticket #{0}").format(ticket))}</b>: '
 		f"{escape_html(heading)}</div>"
 	)
 
