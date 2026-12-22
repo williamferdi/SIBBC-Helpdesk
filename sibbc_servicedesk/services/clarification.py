@@ -79,7 +79,7 @@ def after_insert(doc):
 
 def post_question(doc):
 	"""Put the question on the ticket thread so the requester sees it in the portal / e-mail."""
-	html = _("<p><b>We need more information to continue (ref. {0}):</b></p>{1}<p>{2}</p>").format(
+	html = notify.ticket_banner_html(doc.ticket) + _("<p><b>We need more information to continue (ref. {0}):</b></p>{1}<p>{2}</p>").format(
 		doc.name,
 		frappe.utils.escape_html(doc.description).replace("\n", "<br>"),
 		_("Please reply to this message.") + (

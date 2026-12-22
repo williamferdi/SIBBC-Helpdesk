@@ -89,6 +89,24 @@ class TestMailTagging(ServiceDeskTestCase):
 		self.assertEqual(html.count(notify.BANNER_MARK), 1)
 		self.assertEqual(escalation._when("2026-12-08 10:50:22.265564"), "08-12-2026 10:50")
 
+	def test_clarification_question_names_ticket_in_portal_and_mail(self):
+		"""The question posted on the requester's ticket thread starts with the ticket line, once (also in its e-mail)."""
+		from sibbc_servicedesk.services import clarification
+
+		before = set(frappe.get_all("Email Queue", {"reference_doctype": "HD Ticket", "reference_name": self.ticket}, pluck="name"))
+		clarification.post_question(frappe._dict(name="CLR-SD-TEST", description="Which size?", sla_target_hours=8,
+		                                          ticket=self.ticket, requested_from=OUTSIDE))
+		content = frappe.get_all("Communication", {"reference_doctype": "HD Ticket", "reference_name": self.ticket},
+		                         pluck="content", order_by="creation desc", limit=1)[0]
+		plain = " ".join(frappe.utils.strip_html(content).split())
+		self.assertIn(f"Ticket #{self.ticket}: SD mail tag test - Christmas poster", plain.replace("&lt;", "<").replace("&gt;", ">"))
+		self.assertLess(plain.index(f"Ticket #{self.ticket}"), plain.index("We need more information"))
+		new = set(frappe.get_all("Email Queue", {"reference_doctype": "HD Ticket", "reference_name": self.ticket}, pluck="name")) - before
+		if new:  # mailed when an outgoing account is set up
+			subject, html, text, _raw = queued(self.ticket)
+			self.assertEqual(subject, f"Re: {HEADING} - #{self.ticket}")
+			self.assertEqual(" ".join(frappe.utils.strip_html(html).split()).count(f"Ticket #{self.ticket}"), 1)
+
 	def test_unrelated_mail_untouched(self):
 		before = frappe.db.count("Email Queue")
 		frappe.sendmail(recipients=[OUTSIDE], subject="SD unrelated", message="<p>Hi</p>", delayed=True)

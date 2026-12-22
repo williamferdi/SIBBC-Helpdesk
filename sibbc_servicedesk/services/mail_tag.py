@@ -21,6 +21,7 @@ from email import policy
 from email.header import decode_header, make_header
 
 import frappe
+from frappe.utils import strip_html
 
 from sibbc_servicedesk.services import notify
 
@@ -75,8 +76,14 @@ def tag_message(raw: str, ticket: str) -> str | None:
 		charset = part.get_content_charset() or "utf-8"
 		bodies[ctype] = (part, charset, part.get_payload(decode=True).decode(charset, errors="replace"))
 
-	# already tagged where it was built (this app's own mails)
-	if not any(notify.BANNER_MARK in text for _part, _cs, text in bodies.values()):
+	# already tagged where it was built (this app's own mails, the clarification question on the
+	# thread); the plain line also counts, in case the banner's markup was cleaned on the way
+	line = notify.ticket_banner_text(ticket).strip()
+
+	def tagged(text: str) -> bool:
+		return notify.BANNER_MARK in text or line in " ".join(html.unescape(strip_html(text)).split())
+
+	if not any(tagged(text) for _part, _cs, text in bodies.values()):
 		for ctype, (part, charset, text) in bodies.items():
 			if ctype == "text/html":
 				banner = notify.ticket_banner_html(ticket)
